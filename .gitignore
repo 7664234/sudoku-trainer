@@ -1,0 +1,4 @@
+generator/mine
+generator/fill_missing
+*.o
+.DS_Store
