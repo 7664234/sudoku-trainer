@@ -40,9 +40,21 @@
   ],
   "shortcuts": [
     {
-      "name": "바로 연습하기",
-      "short_name": "연습",
-      "url": "./",
+      "name": "모범예시 · 팁 보기",
+      "short_name": "예시·팁",
+      "url": "./#learn",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "실전 연습게임 시작",
+      "short_name": "연습게임",
+      "url": "./#play",
       "icons": [
         {
           "src": "./icons/icon-192.png",

@@ -1,6 +1,8 @@
 // Complete metadata, Korean tutorials, and dynamic coordinate-aware hint/explanation generator
 // for all 44 Sudoku techniques across 9 categories.
 
+import { TECHNIQUE_COACHING } from "./techniques_tips.js";
+
 export const CATEGORIES = [
   { id: "box_line", title: "박스-라인 제거", en: "Box-Line Reduction" },
   { id: "subsets", title: "쌍과 부분집합", en: "Pairs & Subsets" },
@@ -605,6 +607,15 @@ export const TECHNIQUES = [
   }
 ];
 
+for (const t of TECHNIQUES) {
+  const coach = TECHNIQUE_COACHING[t.id];
+  if (coach) {
+    t.tool = coach.tool;
+    t.tips = coach.tips;
+    t.pitfall = coach.pitfall;
+  }
+}
+
 export const TECH_MAP = Object.fromEntries(TECHNIQUES.map(t => [t.id, t]));
 
 // Helper formatting functions for dynamic Korean explanations
@@ -709,6 +720,9 @@ function iGa(d) {
 function roEuro(d) {
   return [3, 6].includes(Number(d)) ? "으로" : "로";
 }
+function eunNeun(d) {
+  return hasBatchimDigit(d) ? "은" : "는";
+}
 
 function nodesPhrase(nodes) {
   const coords = [...new Set(nodes.map(n => cellCoord(n.r, n.c)))];
@@ -770,7 +784,7 @@ function buildEasyExplanation({
       `핵심은 '양자택일'입니다. ${sPos}에 ${sD}${iGa(sD)} 들어가거나, 만약 안 들어가면 연쇄 반응을 따라 ${ePos}에 ${eD}${iGa(eD)} 반드시 들어갑니다. 어느 쪽이 되든 두 끝자리의 영향권이 겹치는 ${elimSummary}${elimObjJosa} 지울 수 있습니다.`;
 
     const walkthrough = [
-      `만약 시작점인 ${sPos}에 ${sD}${iGa(sD)} 들어간다면, 같은 줄·박스에 있는 ${elimSummary}은(는) 바로 탈락합니다.`,
+      `만약 시작점인 ${sPos}에 ${sD}${iGa(sD)} 들어간다면, 같은 줄·박스에 있는 ${elimSummary}${eunNeun(lastRedDigit)} 바로 탈락합니다.`,
       `반대로 ${sPos}에 ${sD}${iGa(sD)} 안 들어간다고 가정해 화살표를 따라가 봅니다.`
     ];
 
@@ -898,18 +912,252 @@ function buildEasyExplanation({
     };
   }
 
-  // 7. Fish, Subsets, Box-Line, Wings (XYZ/WXYZ/Bent Quad), Uniqueness, ALS
+  const candsOf = (r, c) => {
+    const m = puzzle.cands[r * 9 + c] || 0;
+    const ds = [];
+    for (let d = 1; d <= 9; d++) {
+      if (m & (1 << (d - 1))) ds.push(d);
+    }
+    return ds;
+  };
+  const cellWithSet = (r, c) => `${cellCoord(r, c)}{${candsOf(r, c).join(",")}}`;
+
+  // 7. Box-Line Reduction (Claiming)
+  if (tid === "box_line") {
+    const lineH = (puzzle.houses || []).find(h => h.type !== "box");
+    const boxH = (puzzle.houses || []).find(h => h.type === "box");
+    const lStr = lineH ? houseLabel(lineH) : houseStrs[0] || "기준 줄";
+    const bStr = boxH ? houseLabel(boxH) : houseStrs[1] || "해당 박스";
+    const d = (puzzle.focusDigits && puzzle.focusDigits[0]) || lastRedDigit;
+    return {
+      reason: `${lStr}에서 숫자 ${d}${iGa(d)} 들어갈 수 있는 자리는 교차 칸인 ${patCoords.join(", ")}뿐이며 모두 ${bStr} 안에 모여 있습니다. 따라서 같은 ${bStr}의 다른 줄에 있는 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `${lStr} 전체를 살펴보면 후보 ${d}${iGa(d)} 오직 ${patCoords.join(", ")}에만 남아 있습니다.`,
+        `이 교차 칸들은 모두 ${bStr} 내부에 속하므로, ${lStr}의 ${d} 정답이 어디에 놓이든 ${bStr}의 ${d} 자리를 차지하게 됩니다.`,
+        `결론: 같은 ${bStr}의 다른 줄에 있는 ${elimSummary}${elimObjJosa} 모두 지웁니다.`
+      ]
+    };
+  }
+
+  // 8. Naked Subsets (Pair / Triple / Quad)
+  if (tid === "naked_pair" || tid === "naked_triple" || tid === "naked_quad") {
+    const hStr = houseStrs[0] || "같은 영역";
+    const n = patCoords.length;
+    const detailStr = (puzzle.cellMarks || []).map(m => cellWithSet(m.r, m.c)).join(", ");
+    return {
+      reason: `${hStr} 안의 ${n}칸(${detailStr})에 들어 있는 후보들을 모두 합쳐도 {${focusStr}} 딱 ${n}종류뿐입니다. 이 숫자들은 해당 ${n}칸에 완전히 잠기므로, 같은 ${hStr}의 다른 칸에서 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `${hStr}에서 선택된 ${n}칸(${detailStr})의 후보 구성을 확인합니다.`,
+        `${n}개의 빈 칸에 후보 종류도 정확히 {${focusStr}} ${n}개뿐이므로, 한 칸에 하나씩 남김없이 배정됩니다.`,
+        `결론: 같은 ${hStr}의 나머지 빈 칸에는 {${focusStr}} 중 어느 숫자도 들어갈 수 없으므로 ${elimSummary}${elimObjJosa} 지웁니다.`
+      ]
+    };
+  }
+
+  // 9. Hidden Subsets (Pair / Triple / Quad)
+  if (tid === "hidden_pair" || tid === "hidden_triple" || tid === "hidden_quad") {
+    const hStr = houseStrs[0] || "같은 영역";
+    const n = patCoords.length;
+    const detailStr = (puzzle.cellMarks || []).map(m => cellWithSet(m.r, m.c)).join(", ");
+    return {
+      reason: `${hStr} 전체에서 숫자 {${focusStr}}가 후보로 나타나는 칸은 오직 ${patCoords.join(", ")}(${n}칸)뿐입니다. 이 ${n}칸은 반드시 {${focusStr}}가 독점해야 하므로, 칸 내부의 다른 후보인 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `${hStr} 안에서 숫자 {${focusStr}}가 등장하는 위치를 모두 찾으면 ${detailStr} 딱 ${n}칸뿐입니다.`,
+        `${n}종류의 숫자가 들어갈 수 있는 유일한 ${n}칸이므로, 이 칸들에는 다른 숫자가 끼어들 자리가 없습니다.`,
+        `결론: ${patCoords.join(", ")} 칸 내부에 함께 적혀 있던 불필요한 후보(${elimSummary})${elimObjJosa} 모두 지웁니다.`
+      ]
+    };
+  }
+
+  // 10. Standard Fish (X-Wing / Swordfish / Jellyfish)
+  if (tid === "x_wing" || tid === "swordfish" || tid === "jellyfish") {
+    const bases = (puzzle.houses || []).filter(h => h.color === "green").map(houseLabel);
+    const covers = (puzzle.houses || []).filter(h => h.color !== "green").map(houseLabel);
+    const d = (puzzle.focusDigits && puzzle.focusDigits[0]) || lastRedDigit;
+    return {
+      reason: `베이스 줄(${bases.join(", ")})에서 숫자 ${d}의 후보 위치(${cellList(patCoords, 8)})가 모두 반대축 커버 줄(${covers.join(", ")}) 안에만 정렬되어 있습니다. 따라서 커버 줄의 나머지 칸에 있는 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `초록색 베이스 줄(${bases.join(", ")}) 각각에서 숫자 ${d}${iGa(d)} 들어갈 수 있는 칸은 ${cellList(patCoords, 8)}뿐입니다.`,
+        `${bases.length}개의 베이스 줄에서 확정될 ${bases.length}개의 숫자 ${d}${iGa(d)} 정확히 ${covers.length}개의 커버 줄(${covers.join(", ")})을 하나씩 모두 차지합니다.`,
+        `결론: 커버 줄(${covers.join(", ")})에 속한 패턴 바깥 칸의 ${elimSummary}${elimObjJosa} 모두 제거합니다.`
+      ]
+    };
+  }
+
+  // 11. Finned & Sashimi Fish
+  if (tid === "finned_x_wing" || tid === "finned_swordfish" || tid === "sashimi_x_wing") {
+    const bases = (puzzle.houses || []).filter(h => h.color === "green").map(houseLabel).join(", ");
+    const covers = (puzzle.houses || []).filter(h => h.color !== "green").map(houseLabel).join(", ");
+    const bodyCoords = (puzzle.cellMarks || []).filter(m => m.color === "green").map(m => cellCoord(m.r, m.c));
+    const finCoords = (puzzle.cellMarks || []).filter(m => m.color === "amber").map(m => cellCoord(m.r, m.c));
+    const d = (puzzle.focusDigits && puzzle.focusDigits[0]) || lastRedDigit;
+    return {
+      reason: `베이스 줄(${bases})의 피시 몸통(${cellList(bodyCoords, 6)})에 같은 박스의 노란 핀 후보(${finCoords.join(", ")})가 붙어 있습니다. 핀이 정답이든 기본 피시가 성립하든 핀 박스와 커버 줄(${covers})이 만나는 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `베이스 줄(${bases})에서 초록 피시 후보(${cellList(bodyCoords, 6)}) 외에 여분 핀 후보가 ${finCoords.join(", ")}(노란색)에 있습니다.`,
+        `경우 1: 노란 핀(${finCoords.join(", ")})에 ${d}${iGa(d)} 들어가면, 같은 3×3 박스에 있는 ${elimSummary}${iGa(d)} 바로 탈락합니다.`,
+        `경우 2: 핀에 ${d}${iGa(d)} 안 들어가면 기본 피시 구조가 완성되어 커버 줄(${covers})의 ${elimSummary}${iGa(d)} 탈락합니다. 어느 쪽이든 확실히 지울 수 있습니다.`
+      ]
+    };
+  }
+
+  // 12. XYZ-Wing, WXYZ-Wing, Bent Quad
+  if (tid === "xyz_wing") {
+    const pivot = (puzzle.cellMarks || []).find(m => m.color === "blue");
+    const wings = (puzzle.cellMarks || []).filter(m => m.color === "amber");
+    const greenCand = patternCandMarks.find(m => m.color === "green");
+    const zD = greenCand ? greenCand.d : lastRedDigit;
+    const pStr = pivot ? cellWithSet(pivot.r, pivot.c) : patCoords[0];
+    const wStr = wings.map(w => cellWithSet(w.r, w.c)).join(", ");
+    return {
+      reason: `파란 피벗 칸 ${pStr}과 두 노란 날개 칸 ${wStr} 세 곳 중 최소 한 곳에는 반드시 숫자 ${zD}${iGa(zD)} 들어갑니다. 따라서 세 칸 모두를 동시에 바라보는 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `중심 피벗 ${pStr}이 같은 박스·줄의 두 날개 ${wStr}을 바라보며, 세 칸 모두 후보 ${zD}${eulReul(zD)} 가지고 있습니다.`,
+        `피벗이 ${zD}이면 그대로 성립하고, 피벗이 나머지 두 숫자 중 무엇이 되더라도 두 날개 중 한 곳에 반드시 ${zD}${iGa(zD)} 확정됩니다.`,
+        `결론: 피벗과 두 날개(세 칸 전부)의 공통 시야에 놓인 ${elimSummary}${elimObjJosa} 지웁니다.`
+      ]
+    };
+  }
+
+  if (tid === "wxyz_wing" || tid === "bent_quad") {
+    const detailStr = (puzzle.cellMarks || []).map(m => cellWithSet(m.r, m.c)).join(", ");
+    const greenCands = patternCandMarks.filter(m => m.color === "green");
+    const zD = greenCands.length ? greenCands[0].d : lastRedDigit;
+    const zCoords = [...new Set(greenCands.map(m => cellCoord(m.r, m.c)))].join(", ");
+    return {
+      reason: `네 칸(${detailStr})의 후보 합집합이 {${focusStr}} 딱 4종류이며, 그중 서로 떨어져 있는 비제한 숫자 ${zD}${iGa(zD)} ${zCoords} 중 최소 한 곳에 강제됩니다. 따라서 모든 ${zD} 위치를 동시에 보는 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `패턴을 이루는 4칸(${detailStr})에 적힌 후보들을 합치면 {${focusStr}} 4종류뿐입니다.`,
+        `나머지 3종류 숫자는 같은 영역 안에서 서로 부딪혀 최대 3칸만 채울 수 있으므로, 비제한 숫자 ${zD}(초록색: ${zCoords}) 중 최소 하나는 반드시 참이 됩니다.`,
+        `결론: 패턴 내 모든 ${zD} 칸(${zCoords})을 동시에 바라보는 ${elimSummary}${elimObjJosa} 지웁니다.`
+      ]
+    };
+  }
+
+  // 13. Uniqueness (UR Type 1..6 & Hidden Rectangle)
+  if (tid === "ur_type1") {
+    const pureCoords = (puzzle.cellMarks || []).filter(m => m.color === "blue").map(m => cellCoord(m.r, m.c));
+    const target = (puzzle.cellMarks || []).find(m => m.color === "amber");
+    const tCoord = target ? cellWithSet(target.r, target.c) : patCoords[patCoords.length - 1];
+    return {
+      reason: `두 박스에 걸친 직사각형 중 세 모서리(${pureCoords.join(", ")})가 이미 순수 {${focusStr}}만 가지고 있습니다. 남은 모서리 ${tCoord}마저 {${focusStr}} 중 하나가 되면 해가 2개가 되므로, ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `${patCoords.join(", ")} 네 칸은 2개의 박스에 걸쳐 직사각형을 이루고, 세 칸(${pureCoords.join(", ")})은 후보가 {${focusStr}}뿐입니다.`,
+        `만약 네 번째 칸(${target ? cellCoord(target.r, target.c) : ""})에도 {${focusStr}}가 들어가면 네 모서리의 두 숫자를 서로 맞바꿔도 규칙이 성립하는 치명적 패턴(복수 정답)이 됩니다.`,
+        `결론: 유일해를 지키기 위해 네 번째 모서리에서 ${elimSummary}${elimObjJosa} 모두 지웁니다.`
+      ]
+    };
+  }
+
+  if (tid === "ur_type2" || tid === "ur_type5") {
+    const greenCands = patternCandMarks.filter(m => m.color === "green");
+    const xD = greenCands.length ? greenCands[0].d : lastRedDigit;
+    const xCoords = [...new Set(greenCands.map(m => cellCoord(m.r, m.c)))].join(", ");
+    const pairDigits = (puzzle.focusDigits || []).filter(d => d !== xD).join(", ");
+    return {
+      reason: `2박스 유일 사각형(${patCoords.join(", ")})의 치명적 쌍 {${pairDigits}}을 피하려면, 추가 후보 ${xD}가 붙은 모서리(${xCoords}) 중 최소 한 곳은 반드시 ${xD}${iGa(xD)} 되어야 합니다. 따라서 이 칸들을 모두 바라보는 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `사각형 네 모서리(${patCoords.join(", ")}) 모두 기본 후보 쌍 {${pairDigits}}을 공유하며, ${xCoords}에만 동일한 추가 후보 ${xD}(초록색)가 들어 있습니다.`,
+        `만약 ${xCoords}에서 모두 ${xD}${iGa(xD)} 빠지면 네 칸 모두 순수 {${pairDigits}}만 남아 정답이 2개가 되는 모순에 빠집니다.`,
+        `결론: ${xCoords} 중 최소 한 곳은 ${xD}이므로, 이 위치들을 동시에 바라보는 ${elimSummary}${elimObjJosa} 제거합니다.`
+      ]
+    };
+  }
+
+  if (tid === "ur_type3") {
+    const urCells = (puzzle.cellMarks || []).filter(m => m.color === "blue").map(m => cellCoord(m.r, m.c));
+    const allyCells = (puzzle.cellMarks || []).filter(m => m.color === "amber").map(m => cellWithSet(m.r, m.c));
+    const extraDigits = [...new Set(patternCandMarks.filter(m => m.color === "green").map(m => m.d))].sort((a, b) => a - b);
+    const hStr = houseStrs[0] || "같은 영역";
+    return {
+      reason: `유일 사각형(${urCells.join(", ")})의 치명적 쌍 {${focusStr}}을 막기 위해 추가 후보 {${extraDigits.join(", ")}} 중 최소 하나가 선택되어야 하며, 이것이 ${hStr}의 ${allyCells.join(", ")} 칸과 네이키드 부분집합을 이루어 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `사각형(${urCells.join(", ")})에서 기본 쌍 {${focusStr}}이 치명적 패턴을 이루지 않으려면, 초록색 추가 후보 {${extraDigits.join(", ")}} 중 최소 하나가 반드시 참이어야 합니다.`,
+        `이 추가 후보 묶음을 하나의 '가상 칸'으로 보면, 같은 ${hStr}의 노란 보조 칸(${allyCells.join(", ")})과 합쳐 후보가 완전히 잠깁니다.`,
+        `결론: 같은 ${hStr}의 나머지 외부 칸에서 ${elimSummary}${elimObjJosa} 모두 지웁니다.`
+      ]
+    };
+  }
+
+  if (tid === "ur_type4" || tid === "ur_type6" || tid === "hidden_rect") {
+    const greenCands = patternCandMarks.filter(m => m.color === "green");
+    const lockD = greenCands.length ? greenCands[0].d : (puzzle.focusDigits[0] || 1);
+    const hStr = houseStrs.length ? houseStrs.join(", ") : "교차 행·열";
+    return {
+      reason: `2박스 사각형(${patCoords.join(", ")})과 ${hStr}에서 숫자 ${lockD}${iGa(lockD)} 사각형 내부에 강하게 묶여 있어, 대상 모서리에 ${lastRedDigit}${iGa(lastRedDigit)} 들어가는 순간 {${focusStr}} 치명적 패턴이 강제됩니다. 따라서 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `2박스에 걸친 사각형 네 모서리(${patCoords.join(", ")})가 모두 후보 쌍 {${focusStr}}을 포함하고 있습니다.`,
+        `${hStr}을 확인하면 숫자 ${lockD}(초록색)가 사각형 바깥에는 갈 곳이 없어, 반대편 숫자 ${lastRedDigit}(빨간색)를 선택하는 순간 네 모서리가 {${focusStr}} 교대 배치로 고정됩니다.`,
+        `결론: 복수 정답 모순을 막기 위해 ${elimSummary}${elimObjJosa} 제거합니다.`
+      ]
+    };
+  }
+
+  // 14. ALS Family (ALS-XZ, Doubly-Linked ALS-XZ, ALS-XY-Wing, Sue de Coq, APE)
+  if (tid === "als_xz" || tid === "doubly_linked_als_xz") {
+    const alsA = (puzzle.cellMarks || []).filter(m => m.color === "blue").map(m => cellWithSet(m.r, m.c)).join(", ");
+    const alsB = (puzzle.cellMarks || []).filter(m => m.color === "amber").map(m => cellWithSet(m.r, m.c)).join(", ");
+    const rccDigits = [...new Set(patternCandMarks.filter(m => m.color === "amber").map(m => m.d))].sort((a, b) => a - b);
+    const zDigits = [...new Set(patternCandMarks.filter(m => m.color === "green").map(m => m.d))].sort((a, b) => a - b);
+    return {
+      reason: `파란 ALS 묶음(${alsA})과 노란 ALS 묶음(${alsB})이 제한 공통 후보 ${rccDigits.join(", ")}(노란 숫자)로 맞물려 있어 동시에 가져갈 수 없습니다. 그 결과 초록 후보(${zDigits.join(", ")})가 잠기므로 이를 모두 바라보는 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `파란 묶음(${alsA})과 노란 묶음(${alsB})은 각각 '칸 수보다 후보 종류가 딱 1개 더 많은' 거의 잠긴 집합(ALS)입니다.`,
+        `두 묶음의 제한 공통 숫자 ${rccDigits.join(", ")}(노란색)는 서로 같은 영역에서 정면으로 바라보므로 두 묶음이 동시에 가질 수 없습니다.`,
+        `결론: 최소 한쪽(이중 연결이면 양쪽 모두)이 잠긴 집합이 되어 초록색 후보(${zDigits.join(", ")})를 확정시키므로, 이를 모두 바라보는 외부 칸의 ${elimSummary}${elimObjJosa} 지웁니다.`
+      ]
+    };
+  }
+
+  if (tid === "als_xy_wing") {
+    const stem = (puzzle.cellMarks || []).filter(m => m.color === "blue").map(m => cellWithSet(m.r, m.c)).join(", ");
+    const wings = (puzzle.cellMarks || []).filter(m => m.color === "amber").map(m => cellWithSet(m.r, m.c)).join(", ");
+    const zD = (patternCandMarks.find(m => m.color === "green") || {}).d || lastRedDigit;
+    return {
+      reason: `파란 중심 ALS(${stem})가 노란 날개 ALS들(${wings})과 서로 다른 제한 공통 후보로 연결되어 있어, 날개 ALS 중 최소 한 곳에는 반드시 초록 공통 후보 ${zD}${iGa(zD)} 들어갑니다. 따라서 모든 날개의 ${zD}를 바라보는 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `중심 ALS(${stem})는 '칸 수 + 1'개의 후보를 가지므로 연결된 두 제한 숫자를 동시에 잃을 수 없습니다.`,
+        `따라서 두 날개 ALS(${wings}) 중 적어도 한쪽은 연결 숫자를 빼앗기고 잠긴 집합이 되어 초록 후보 ${zD}${eulReul(zD)} 반드시 포함하게 됩니다.`,
+        `결론: 두 날개 ALS에 있는 모든 ${zD} 위치를 동시에 바라보는 ${elimSummary}${elimObjJosa} 지웁니다.`
+      ]
+    };
+  }
+
+  if (tid === "sue_de_coq") {
+    const inter = (puzzle.cellMarks || []).filter(m => m.color === "green").map(m => cellWithSet(m.r, m.c)).join(", ");
+    const lineAls = (puzzle.cellMarks || []).filter(m => m.color === "blue").map(m => cellWithSet(m.r, m.c)).join(", ");
+    const boxAls = (puzzle.cellMarks || []).filter(m => m.color === "amber").map(m => cellWithSet(m.r, m.c)).join(", ");
+    return {
+      reason: `교차 칸(${inter})과 줄 보조 칸(${lineAls}), 박스 보조 칸(${boxAls}) 총 ${patCoords.length}칸에 후보 {${focusStr}} ${patCoords.length}종류가 빈틈없이 잠깁니다. 따라서 같은 줄과 박스의 나머지 칸에서 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `${houseStrs.join(" · ")} 교차 구역의 초록 칸(${inter})을 파란 줄 보조 칸(${lineAls}) 및 노란 박스 보조 칸(${boxAls})과 합쳐 봅니다.`,
+        `전체 칸 수(${patCoords.length}칸)와 전체 후보 숫자 종류({${focusStr}})가 정확히 일치하고 파란 후보군과 노란 후보군이 서로 겹치지 않아 완벽한 잠금이 성립합니다.`,
+        `결론: 파란 후보들은 같은 줄 외부에서, 노란 후보들은 같은 박스 외부에서 빠져나가므로 ${elimSummary}${elimObjJosa} 제거합니다.`
+      ]
+    };
+  }
+
+  if (tid === "ape") {
+    const pairCells = (puzzle.cellMarks || []).filter(m => m.color === "blue").map(m => cellWithSet(m.r, m.c)).join(", ");
+    const peerCells = (puzzle.cellMarks || []).filter(m => m.color === "amber").map(m => cellWithSet(m.r, m.c)).join(", ");
+    return {
+      reason: `파란 두 대상 칸(${pairCells})을 동시에 바라보는 주변 노란 2후보 칸들(${peerCells})과 부딪히는 숫자 조합을 모두 배제하면, ${elimSummary}${eunNeun(lastRedDigit)} 짝지을 수 있는 상대 숫자가 하나도 남지 않아 제거됩니다.`,
+      walkthrough: [
+        `파란 두 칸(${pairCells})과, 이 두 칸을 모두 바라보는 노란 2후보 칸들(${peerCells})의 후보 쌍을 대조합니다.`,
+        `만약 ${elimSummary}${elimObjJosa} 참이라고 가정하면, 다른 파란 칸에 어떤 후보를 넣어도 노란 2후보 칸 중 한 곳의 두 숫자를 모두 고갈시켜 빈 칸 모순이 생깁니다.`,
+        `결론: 어떤 숫자와도 양립할 수 없는 ${elimSummary}${elimObjJosa} 제거합니다.`
+      ]
+    };
+  }
+
+  // Fallback
   const wherePart = houseStrs.length > 0 ? `${houseStrs.join(", ")}에서 ` : "";
   const cellPart = patCoords.length > 0 ? `${cellList(patCoords, 8)} 칸이 ` : "";
   const digitPart = focusStr ? `숫자 ${focusStr}의 ` : "";
-  const reason = `${wherePart}${cellPart}${digitPart}[${tech.name}] 패턴을 이룹니다. ${tech.summary} 따라서 ${elimSummary}${elimObjJosa} 제거합니다.`;
-
+  const reason = `${wherePart}${cellPart}${digitPart}[${tech.name}] 패턴을 이루어 ${elimSummary}${elimObjJosa} 제거합니다.`;
   const walkthrough = [
-    patCoords.length > 0
-      ? `표시된 패턴 칸(${cellList(patCoords, 6)})의 후보 구성을 확인합니다.`
-      : `표시된 영역(${houseStrs.join(", ")})의 후보 분포를 확인합니다.`,
-    tech.summary,
-    `이 조건 때문에 패턴 바깥(또는 대상 칸)에 있는 ${elimSummary}에는 해당 숫자가 들어갈 수 없어 제거합니다.`
+    `패턴 칸(${cellList(patCoords, 6)})의 후보 구성을 확인합니다.`,
+    `해당 논리 조건에 의해 패턴 외부(또는 대상 칸)의 ${elimSummary}에는 숫자가 들어갈 수 없어 제거합니다.`
   ];
   return { reason, walkthrough };
 }

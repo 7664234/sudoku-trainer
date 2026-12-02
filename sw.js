@@ -1,4 +1,4 @@
-const CACHE_NAME = "sudoku-trainer-d66d0f53de";
+const CACHE_NAME = "sudoku-trainer-7e02b948e9";
 
 const PRECACHE_ASSETS = [
   "./",
@@ -9,6 +9,7 @@ const PRECACHE_ASSETS = [
   "./src/board_renderer.js",
   "./src/puzzles_data.js",
   "./src/symmetry.js",
+  "./src/techniques_tips.js",
   "./src/techniques_meta.js",
   "./src/thumbnail_renderer.js",
   "./icons/icon-192.png",

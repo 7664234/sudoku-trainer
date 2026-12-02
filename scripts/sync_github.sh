@@ -12,6 +12,7 @@ root = pathlib.Path(".")
 html = (root / "index.html").read_text(encoding="utf-8")
 css = (root / "src/styles.css").read_text(encoding="utf-8")
 modules = [
+    "techniques_tips.js",
     "techniques_meta.js",
     "puzzles_data.js",
     "symmetry.js",

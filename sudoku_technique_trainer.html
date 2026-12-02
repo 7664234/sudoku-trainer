@@ -10,8 +10,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="스도쿠 기법" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232a2b2d' stroke-width='2'%3E%3Crect x='3' y='3' width='18' height='18' rx='2' fill='%23ffffff'/%3E%3Cpath d='M9 3v18M15 3v18M3 9h18M3 15h18' stroke-width='1.5'/%3E%3C/svg%3E" />
-  <title>스도쿠 기법 연습</title>
-  <meta name="description" content="X-윙, 스카이스크레이퍼, 유일 사각형, AIC, ALS 등 스도쿠 기법 44가지를 실제 국면에서 바로 연습합니다." />
+  <title>스도쿠 기법 연습 — 44개 기법 모범예시 · 팁 · 실전 훈련</title>
+  <meta name="description" content="X-윙, 스카이스크레이퍼, 유일 사각형, AIC, ALS 등 스도쿠 고급 기법 44가지의 모범예시·모범답안·실전 팁을 익히고 실제 국면에서 바로 연습합니다." />
   <style>
 /* ============================================================
    스도쿠 기법 연습 — neutral, utilitarian theme
@@ -270,7 +270,6 @@ button { cursor: pointer; background: none; border: 0; }
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
 }
 .top-tab:hover { color: var(--text); }
 .top-tab[aria-current="page"] {
@@ -290,6 +289,7 @@ button { cursor: pointer; background: none; border: 0; }
   font-size: 11.5px;
   color: var(--text-3);
   font-weight: 500;
+  margin-left: 4px;
 }
 
 .stats { display: flex; gap: 16px; white-space: nowrap; flex: none; }
@@ -306,7 +306,7 @@ button { cursor: pointer; background: none; border: 0; }
 }
 .icon-btn:hover { background: var(--hover); color: var(--text); }
 
-/* ---------- Practice Layout ---------- */
+/* ---------- Workspace Layout (Learn + Practice) ---------- */
 .layout {
   max-width: 1240px;
   margin: 0 auto;
@@ -317,22 +317,39 @@ button { cursor: pointer; background: none; border: 0; }
   grid-template-areas: "play" "panel" "tools";
   align-items: start;
 }
+.layout.mode-learn {
+  grid-template-areas: "lstage" "lpanel";
+  gap: 18px 26px;
+}
 .picker { grid-area: picker; }
 .play { grid-area: play; min-width: 0; }
 .panel { grid-area: panel; min-width: 0; }
 .toolbox { grid-area: tools; min-width: 0; }
+.learn-stage { grid-area: lstage; min-width: 0; }
+.learn-panel { grid-area: lpanel; min-width: 0; }
 
 @media (min-width: 760px) {
-  .layout {
+  .layout:not(.mode-learn) {
     grid-template-columns: minmax(0, 1fr) 304px;
     grid-template-areas: "play panel" "tools panel";
   }
   .panel { position: sticky; top: 72px; }
 }
+@media (min-width: 840px) {
+  .layout.mode-learn {
+    grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);
+    grid-template-areas: "lstage lpanel";
+  }
+  .learn-stage { position: sticky; top: 72px; }
+}
 @media (min-width: 1100px) {
-  .layout {
+  .layout:not(.mode-learn) {
     grid-template-columns: 244px minmax(0, 1fr) 304px;
     grid-template-areas: "picker play panel" "picker tools panel";
+  }
+  .layout.mode-learn {
+    grid-template-columns: 236px minmax(356px, 464px) minmax(0, 1fr);
+    grid-template-areas: "picker lstage lpanel";
   }
   .play, .toolbox { max-width: min(600px, calc(100vh - 210px)); width: 100%; justify-self: center; }
 }
@@ -341,6 +358,15 @@ button { cursor: pointer; background: none; border: 0; }
 .picker { display: flex; flex-direction: column; min-height: 0; }
 .sheet-head { display: none; }
 .picker-controls { display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.picker-play-controls { display: flex; flex-direction: column; gap: 9px; }
+.picker-learn-note {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  padding: 5px 8px;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+}
 .picker-search-row { display: flex; gap: 6px; }
 .search {
   flex: 1;
@@ -762,7 +788,7 @@ kbd {
   height: 100%;
 }
 .gal-card-body {
-  padding: 9px 10px 10px;
+  padding: 8px 10px 4px;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -783,11 +809,370 @@ kbd {
   flex: none;
 }
 .gal-card-meta.done { color: var(--ok); font-weight: 600; }
+.gal-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 10px 9px;
+  font-size: 11.5px;
+}
+.gal-hint-link {
+  color: var(--text-2);
+  font-weight: 500;
+}
+.gal-play-btn {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 600;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.gal-play-btn:hover {
+  background: var(--ink);
+  color: var(--ink-text);
+}
+
+/* ---------- Pre-Practice Learn Stage (Model Example, Answer & Tips) ---------- */
+.mobile-bar-btns {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+.btn-quick-start {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--ink-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+}
+.btn-quick-start:hover { opacity: 0.88; }
+
+.example-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.example-stage-seg {
+  flex: 1 1 200px;
+}
+.example-stage-seg button,
+.example-num-seg button {
+  height: 30px;
+  padding: 0 6px;
+  font-size: 12px;
+}
+.example-num-seg {
+  flex: 0 0 auto;
+  min-width: 102px;
+}
+
+.learn-explore {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.learn-explore-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.learn-explore-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.learn-explore-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.chip-sm {
+  height: 25px;
+  padding: 0 8px;
+  font-size: 11.5px;
+}
+.chip-btn.active {
+  background: var(--accent-weak);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+.mini-numpad {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 4px;
+}
+.mini-num {
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-2);
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+.mini-num:hover { border-color: var(--line-strong); color: var(--text); }
+.mini-num[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.learn-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.learn-header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 4px;
+}
+.learn-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.learn-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.meta-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 23px;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.meta-badge.level {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+}
+.meta-badge.solved {
+  color: var(--ok);
+  background: var(--cell-green);
+}
+
+.learn-seq-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.nav-step-btn {
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  font-size: 12px;
+  color: var(--text-2);
+}
+.nav-step-btn:hover { border-color: var(--text-3); color: var(--text); }
+.learn-tech-idx {
+  font-size: 11.5px;
+  color: var(--text-3);
+  min-width: 42px;
+  text-align: center;
+}
+
+.learn-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.learn-title-block {
+  min-width: 0;
+}
+.learn-title {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.learn-en {
+  font-size: 12.5px;
+  color: var(--text-3);
+  margin-top: 2px;
+}
+.learn-start-top {
+  height: 38px;
+  padding: 0 15px;
+  font-size: 13.5px;
+}
+
+.learn-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.learn-card-answer {
+  border-color: var(--line-strong);
+}
+.learn-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.learn-sec-title {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+.learn-sec-hint {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.learn-body {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text-2);
+}
+.learn-answer-lead {
+  color: var(--text);
+  font-weight: 450;
+}
+
+.learn-steps,
+.learn-walkthrough {
+  padding-left: 19px;
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+.learn-steps {
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+.learn-walkthrough {
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.learn-elims {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.elim-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 27px;
+  padding: 0 9px;
+  border-radius: 4px;
+  background: var(--cell-red);
+  border: 1px solid rgba(211, 58, 44, 0.28);
+  color: var(--mark-red);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: transform 0.1s ease, border-color 0.14s ease;
+}
+.elim-badge:hover {
+  border-color: var(--mark-red);
+}
+.elim-badge.active {
+  background: var(--mark-red);
+  border-color: var(--mark-red);
+  color: #ffffff;
+}
+
+.tool-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 23px;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: var(--accent-weak);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.learn-tips {
+  padding-left: 18px;
+  display: grid;
+  gap: 7px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.pitfall-box {
+  margin-top: 2px;
+  padding: 11px 13px;
+  border-radius: var(--radius);
+  background: var(--cell-amber);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.pitfall-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+.pitfall-text {
+  font-size: 13px;
+  line-height: 1.58;
+  color: var(--text-2);
+}
+
+.learn-cta-footer {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 8px;
+  padding-top: 2px;
+}
+.btn-cta-main,
+.btn-cta-sub {
+  height: 46px;
+  font-size: 14px;
+}
 
 /* ---------- Dialogs ---------- */
 .dialog {
   margin: auto;
-  width: min(460px, calc(100vw - 32px));
+  width: min(480px, calc(100vw - 32px));
   max-height: calc(100vh - 48px);
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -798,34 +1183,45 @@ kbd {
 }
 .dialog::backdrop { background: rgba(0, 0, 0, 0.35); }
 .dialog h2 { font-size: 18px; font-weight: 650; margin-bottom: 8px; }
-.dialog h3 { font-size: 13px; font-weight: 600; color: var(--text-3); margin: 18px 0 8px; }
+.dialog h3 { font-size: 13px; font-weight: 600; color: var(--text-3); margin: 16px 0 6px; }
 .dialog p { font-size: 14px; line-height: 1.65; color: var(--text-2); }
 .dialog-sub { font-size: 12.5px !important; color: var(--text-3) !important; margin: -4px 0 12px; }
-.dialog-actions { display: flex; justify-content: flex-end; margin-top: 20px; }
+.dialog-pitfall { margin-top: 14px; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.dialog-actions-split { justify-content: space-between; }
 .dialog-actions .btn { min-width: 88px; }
 .help-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
 .help-table th, .help-table td { text-align: left; vertical-align: top; padding: 7px 0; border-top: 1px solid var(--line); }
-.help-table th { width: 34%; font-weight: 600; padding-right: 10px; }
+.help-table th { width: 32%; font-weight: 600; padding-right: 10px; }
 .help-table td { color: var(--text-2); }
 .legend { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 13px; color: var(--text-2); }
 .legend li { display: flex; align-items: center; gap: 8px; }
 .legend i { width: 14px; height: 14px; border-radius: 3px; flex: none; }
 .legend i.line { height: 0; border-top: 2.5px solid var(--link-strong); border-radius: 0; }
 .legend i.line.dashed { border-top: 2.5px dashed var(--link-weak); }
-.guide-steps { padding-left: 20px; font-size: 14px; line-height: 1.65; color: var(--text-2); display: grid; gap: 4px; }
+.guide-steps { padding-left: 20px; font-size: 13.5px; line-height: 1.62; color: var(--text-2); display: grid; gap: 5px; }
 
 /* ---------- Small screens ---------- */
+@media (max-width: 839px) {
+  .learn-start-top { display: none; }
+}
 @media (max-width: 759px) {
   .topbar-inner { padding: 0 12px; gap: 8px; }
-  .topbar-left { gap: 8px; }
-  .brand { font-size: 14px; }
-  .top-tab { padding: 0 6px; font-size: 13px; }
+  .topbar-left { gap: 6px; }
+  .brand { font-size: 13.5px; }
+  .top-tabs { gap: 1px; }
+  .top-tab { padding: 0 6px; font-size: 12.5px; }
+  .top-tab[aria-current="page"]::after { left: 5px; right: 5px; }
   .tab-prefix { display: none; }
-  .stats { gap: 9px; }
+  .stats { gap: 8px; }
   .stats dt { font-size: 11px; }
   .stats dd { font-size: 13px; }
   .icon-btn { width: 30px; height: 30px; }
-  .layout { padding: 12px 12px 28px; gap: 12px; }
+  .layout { padding: 12px 12px 32px; gap: 12px; }
+  .learn-card { padding: 14px 14px; }
+  .learn-title { font-size: 21px; }
+  .learn-sec-hint { display: none; }
+  .learn-cta-footer { grid-template-columns: 1fr; }
   .num { height: 45px; }
   .num b { font-size: 19px; }
   .numpad { gap: 4px; margin-top: 8px; }
@@ -835,11 +1231,13 @@ kbd {
   .gallery-page { padding: 14px 12px 36px; }
   .gal-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
 }
-@media (max-width: 430px) {
+@media (max-width: 520px) {
   .stats div:nth-child(3) { display: none; }
-}
-@media (max-width: 359px) {
   .stats div:nth-child(2) { display: none; }
+  .tab-count { display: none; }
+}
+@media (max-width: 374px) {
+  .stats { display: none; }
 }
 
 </style>
@@ -850,8 +1248,9 @@ kbd {
       <div class="topbar-left">
         <span class="brand">스도쿠 기법 연습</span>
         <nav class="top-tabs" id="top-tabs" aria-label="화면 전환">
-          <button type="button" class="top-tab" data-page="play" aria-current="page">연습</button>
-          <button type="button" class="top-tab" data-page="gallery"><span class="tab-prefix">전체 </span>기법 <span class="tab-count">44</span></button>
+          <button type="button" class="top-tab" data-page="learn" aria-current="page"><span class="tab-prefix">모범</span>예시·팁</button>
+          <button type="button" class="top-tab" data-page="play">연습<span class="tab-prefix">게임</span></button>
+          <button type="button" class="top-tab" data-page="gallery"><span class="tab-prefix">전체&nbsp;</span>기법 <span class="tab-count">44</span></button>
         </nav>
       </div>
 
@@ -873,8 +1272,8 @@ kbd {
     </div>
   </header>
 
-  <!-- PAGE 1: Instant-Play Practice Workspace (Default) -->
-  <main id="play-page" class="layout">
+  <!-- Shared Workspace Shell: Learn (Pre-Practice Guide) + Play (Practice Game) -->
+  <main id="workspace-shell" class="layout mode-learn">
     <!-- Technique picker: sidebar on desktop, bottom sheet on small screens -->
     <aside id="picker" class="picker" aria-label="기법 선택">
       <div class="sheet-head">
@@ -882,17 +1281,26 @@ kbd {
         <button id="picker-close" type="button" class="text-btn">닫기</button>
       </div>
       <div class="picker-controls">
-        <div class="seg" id="mode-seg" role="radiogroup" aria-label="출제 범위">
-          <button type="button" data-mode="one" role="radio" title="선택한 한 기법만 집중 연습">단일</button>
-          <button type="button" data-mode="cat" role="radio" title="현재 분류 안의 기법 섞기">분류</button>
-          <button type="button" data-mode="mid" role="radio" title="초급·중급 기법 섞기">중급</button>
-          <button type="button" data-mode="adv" role="radio" title="상급·마스터·극한 기법 섞기">고급</button>
-          <button type="button" data-mode="all" role="radio" title="44개 전체 기법 무작위 출제">전체</button>
+        <div id="picker-learn-note" class="picker-learn-note">
+          <span>9개 분류 · 44개 기법 모범가이드</span>
         </div>
-        <label class="check">
-          <input type="checkbox" id="blind-toggle" />
-          <span>기법 이름 숨기기 (블라인드)</span>
-        </label>
+        <div id="picker-play-controls" class="picker-play-controls" hidden>
+          <div class="seg" id="mode-seg" role="radiogroup" aria-label="출제 범위">
+            <button type="button" data-mode="one" role="radio" title="선택한 한 기법만 집중 연습">단일</button>
+            <button type="button" data-mode="cat" role="radio" title="현재 분류 안의 기법 섞기">분류</button>
+            <button type="button" data-mode="mid" role="radio" title="초급·중급 기법 섞기">중급</button>
+            <button type="button" data-mode="adv" role="radio" title="상급·마스터·극한 기법 섞기">고급</button>
+            <button type="button" data-mode="all" role="radio" title="44개 전체 기법 무작위 출제">전체</button>
+          </div>
+          <label class="check">
+            <input type="checkbox" id="blind-toggle" />
+            <span>기법 이름 숨기기 (블라인드)</span>
+          </label>
+          <label class="check">
+            <input type="checkbox" id="preguide-toggle" checked />
+            <span>기법 변경 시 예시·팁 먼저 보기</span>
+          </label>
+        </div>
         <div class="picker-search-row">
           <input id="tech-search" class="search" type="search" placeholder="기법 검색" autocomplete="off" />
           <div class="seg seg-icons" id="view-seg" role="radiogroup" aria-label="보기 방식">
@@ -909,8 +1317,110 @@ kbd {
     </aside>
     <div id="sheet-scrim" class="sheet-scrim" hidden></div>
 
-    <!-- Board column -->
-    <section class="play" aria-label="스도쿠 보드">
+    <!-- ============================================================
+         STAGE 1 (FRONT): Pre-Practice Model Example, Answer & Tips
+         ============================================================ -->
+    <section id="learn-stage" class="learn-stage" aria-label="기법 모범예시 보드">
+      <div class="mobile-bar">
+        <button id="learn-picker-open" type="button" class="tech-switch" aria-haspopup="dialog">
+          <span class="tech-switch-text">
+            <span id="learn-switch-name" class="tech-switch-name">X-윙</span>
+            <span id="learn-switch-sub" class="tech-switch-sub">피시 구조 · 중급</span>
+          </span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <button id="learn-mobile-start" type="button" class="btn-quick-start">연습 시작 →</button>
+      </div>
+
+      <div class="example-toolbar">
+        <div class="seg example-stage-seg" id="learn-stage-seg" role="radiogroup" aria-label="모범예시 단계">
+          <button type="button" data-stage="0" role="radio" title="아무 표시 없는 실제 문제 국면">1. 문제 국면</button>
+          <button type="button" data-stage="2" role="radio" title="집중 영역과 패턴 칸 표시">2. 패턴 위치</button>
+          <button type="button" data-stage="3" role="radio" aria-checked="true" title="패턴 후보·체인 링크·제거 정답 모두 표시">3. 모범답안</button>
+        </div>
+        <div class="seg example-num-seg" id="learn-ex-seg" role="radiogroup" aria-label="모범예시 선택">
+          <button type="button" data-ex="0" role="radio" aria-checked="true">예시 1</button>
+          <button type="button" data-ex="1" role="radio">예시 2</button>
+        </div>
+      </div>
+
+      <div class="board-stage">
+        <div id="learn-grid" class="sudoku-grid"></div>
+        <svg id="learn-svg" class="chain-svg" aria-hidden="true"></svg>
+      </div>
+
+      <ul id="learn-legend" class="board-legend"></ul>
+
+      <div class="learn-explore">
+        <div class="learn-explore-top">
+          <span class="learn-explore-label">예시 보드 탐색</span>
+          <div class="learn-explore-actions">
+            <button id="learn-focus-btn" type="button" class="chip-btn chip-sm">핵심 숫자 강조</button>
+            <button id="learn-bivalue-btn" type="button" class="chip-btn chip-sm">2후보 칸</button>
+            <button id="learn-clear-btn" type="button" class="chip-btn chip-sm" hidden>강조 해제</button>
+          </div>
+        </div>
+        <div id="learn-numpad" class="mini-numpad" role="group" aria-label="모범예시 숫자 강조"></div>
+      </div>
+    </section>
+
+    <section id="learn-panel" class="learn-panel" aria-live="polite">
+      <div class="learn-header">
+        <div class="learn-header-top">
+          <div id="learn-badges" class="learn-badges"></div>
+          <div class="learn-seq-nav">
+            <button id="btn-prev-tech" type="button" class="nav-step-btn" title="이전 기법 ([)">‹ 이전</button>
+            <span id="learn-tech-idx" class="learn-tech-idx">8 / 44</span>
+            <button id="btn-next-tech" type="button" class="nav-step-btn" title="다음 기법 (])">다음 ›</button>
+          </div>
+        </div>
+        <div class="learn-title-row">
+          <div class="learn-title-block">
+            <h1 id="learn-title" class="learn-title">X-윙</h1>
+            <p id="learn-en" class="learn-en">X-Wing</p>
+          </div>
+          <button id="btn-start-play" type="button" class="btn btn-primary learn-start-top">연습게임 시작 →</button>
+        </div>
+      </div>
+
+      <article class="learn-card">
+        <h2 class="learn-sec-title">기법 원리 &amp; 찾는 순서</h2>
+        <p id="learn-summary" class="learn-body"></p>
+        <ol id="learn-steps" class="learn-steps"></ol>
+      </article>
+
+      <article class="learn-card learn-card-answer">
+        <div class="learn-sec-head">
+          <h2 id="learn-answer-title" class="learn-sec-title">모범답안 · 예시 1</h2>
+          <span class="learn-sec-hint">정답 배지를 누르면 보드 위치가 표시됩니다</span>
+        </div>
+        <div id="learn-elims" class="learn-elims" role="group" aria-label="모범답안 제거 후보"></div>
+        <p id="learn-answer-body" class="learn-body learn-answer-lead"></p>
+        <ol id="learn-walkthrough" class="learn-walkthrough"></ol>
+      </article>
+
+      <article class="learn-card">
+        <div class="learn-sec-head">
+          <h2 class="learn-sec-title">실전 탐색 팁 &amp; 오답 주의</h2>
+          <span id="learn-tool-badge" class="tool-badge"></span>
+        </div>
+        <ul id="learn-tips" class="learn-tips"></ul>
+        <div class="pitfall-box">
+          <span class="pitfall-title">자주 틀리는 함정</span>
+          <p id="learn-pitfall" class="pitfall-text"></p>
+        </div>
+      </article>
+
+      <div class="learn-cta-footer">
+        <button id="btn-start-play-bottom" type="button" class="btn btn-primary btn-cta-main">이 기법 연습게임 시작하기 →</button>
+        <button id="btn-start-cat" type="button" class="btn btn-cta-sub">같은 분류 섞어 연습</button>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         STAGE 2: Interactive Practice Game Workspace
+         ============================================================ -->
+    <section id="play-stage" class="play" aria-label="스도쿠 보드" hidden>
       <div class="mobile-bar">
         <button id="picker-open" type="button" class="tech-switch" aria-haspopup="dialog">
           <span class="tech-switch-text">
@@ -919,7 +1429,10 @@ kbd {
           </span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
-        <button id="mobile-guide-btn" type="button" class="guide-link-btn">원리</button>
+        <div class="mobile-bar-btns">
+          <button id="mobile-example-btn" type="button" class="guide-link-btn">예시·팁</button>
+          <button id="mobile-guide-btn" type="button" class="guide-link-btn">요약</button>
+        </div>
       </div>
 
       <div class="board-stage">
@@ -932,12 +1445,12 @@ kbd {
       <div id="digit-numpad" class="numpad" role="group" aria-label="숫자 강조 버튼"></div>
     </section>
 
-    <!-- Task / feedback panel -->
-    <section class="panel" aria-live="polite">
+    <section id="play-panel" class="panel" aria-live="polite" hidden>
       <div class="panel-meta">
         <div class="panel-title-group">
           <span id="panel-tech" class="panel-tech">X-윙</span>
-          <button id="panel-guide-btn" type="button" class="guide-link-btn" title="이 기법의 원리와 찾는 순서 보기">원리</button>
+          <button id="panel-example-btn" type="button" class="guide-link-btn" title="이 기법의 모범예시 보드와 실전 팁 보기">모범예시·팁</button>
+          <button id="panel-guide-btn" type="button" class="guide-link-btn" title="원리와 팁 간단히 보기">요약</button>
         </div>
         <span id="panel-seq" class="panel-seq">피시 구조 · 문제 1</span>
       </div>
@@ -969,8 +1482,7 @@ kbd {
       </p>
     </section>
 
-    <!-- Study tools -->
-    <section class="toolbox" aria-label="보조 도구">
+    <section id="play-toolbox" class="toolbox" aria-label="보조 도구" hidden>
       <div class="tools" role="toolbar">
         <button type="button" class="tool" data-tool="cell" title="칸 배경 칠하기">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="1"/><rect x="8" y="8" width="8" height="8" fill="currentColor" stroke="none" opacity=".35"/></svg>
@@ -1001,7 +1513,7 @@ kbd {
     </section>
   </main>
 
-  <!-- PAGE 2: Full 44-Technique Visual Encyclopedia & Preview Grid -->
+  <!-- PAGE 3: Full 44-Technique Visual Encyclopedia & Preview Grid -->
   <main id="gallery-page" class="gallery-page" hidden>
     <div class="gallery-toolbar">
       <div class="gallery-controls-row">
@@ -1015,15 +1527,15 @@ kbd {
   <!-- Help -->
   <dialog id="help-dialog" class="dialog">
     <h2>사용법</h2>
-    <p>보드의 후보 숫자 중 이번 기법으로 <b>지울 수 있는 것</b>을 눌러 맞히세요. 모두 찾으면 해결입니다. 틀리게 누르면 연속 기록이 끊깁니다.</p>
+    <p>먼저 <b>모범예시·팁</b>에서 각 기법의 패턴·모범답안·탐색 요령을 익힌 뒤, <b>연습게임</b>으로 들어가 보드에서 지울 수 있는 후보 숫자를 직접 찾아 누르세요.</p>
     <table class="help-table">
+      <tr><th>모범예시·팁</th><td><code>1. 문제 국면 → 2. 패턴 위치 → 3. 모범답안</code> 단계 전환과 예시 1·2 비교, 실전 팁 및 오답 함정 확인</td></tr>
       <tr><th>숫자 버튼 / 1–9</th><td>해당 숫자 강조. <kbd>다중 숫자</kbd>를 켜거나 Shift를 누른 채 선택하면 여러 숫자 동시 강조</td></tr>
       <tr><th>채워진 칸</th><td>같은 숫자 강조 및 행·열·박스 교차 표시</td></tr>
       <tr><th>힌트</th><td>1단계: 집중할 숫자 · 2단계: 패턴 칸·영역 표시</td></tr>
-      <tr><th>원리</th><td>해당 기법의 논리 원리와 찾는 순서 확인</td></tr>
       <tr><th>정답</th><td>패턴과 지울 후보, 체인 링크를 모두 표시 (연속 기록 초기화)</td></tr>
       <tr><th>보조 도구</th><td>칸 칠하기·후보 표시·링크 긋기는 정답 판정에 영향을 주지 않는 메모 도구입니다</td></tr>
-      <tr><th>단축키</th><td>H 힌트 · A 정답 · N/Space 다음 · B 2후보 칸 · M 다중 숫자 · Esc 해제</td></tr>
+      <tr><th>단축키</th><td>모범예시: <kbd>[</kbd> <kbd>]</kbd> 기법 이동 · <kbd>Enter</kbd> 연습 시작<br/>연습게임: <kbd>H</kbd> 힌트 · <kbd>A</kbd> 정답 · <kbd>N</kbd>/<kbd>Space</kbd> 다음 · <kbd>B</kbd> 2후보 칸 · <kbd>M</kbd> 다중 숫자</td></tr>
     </table>
     <h3>보드 표시</h3>
     <ul class="legend">
@@ -1037,19 +1549,403 @@ kbd {
     <form method="dialog" class="dialog-actions"><button class="btn btn-primary">닫기</button></form>
   </dialog>
 
-  <!-- Technique reference -->
+  <!-- Quick Technique Summary Modal (in-game peek) -->
   <dialog id="guide-dialog" class="dialog">
     <h2 id="guide-title">X-윙</h2>
     <p id="guide-sub" class="dialog-sub">X-Wing · 중급</p>
     <p id="guide-summary"></p>
     <h3>찾는 순서</h3>
     <ol id="guide-steps" class="guide-steps"></ol>
-    <form method="dialog" class="dialog-actions"><button class="btn btn-primary">닫기</button></form>
+    <h3>실전 팁</h3>
+    <ul id="guide-tips" class="guide-steps"></ul>
+    <div class="pitfall-box dialog-pitfall">
+      <span class="pitfall-title">자주 틀리는 함정</span>
+      <p id="guide-pitfall" class="pitfall-text"></p>
+    </div>
+    <form method="dialog" class="dialog-actions dialog-actions-split">
+      <button id="guide-to-learn-btn" type="button" class="btn">모범예시 보드로 보기</button>
+      <button class="btn btn-primary">닫기</button>
+    </form>
   </dialog>
 
   <script>
 (function() {
 'use strict';
+// === techniques_tips.js ===
+// Practical Korean coaching tips, recommended helper tools, and common pitfalls
+// for all 44 Sudoku techniques.
+const TECHNIQUE_COACHING = {
+  // 1. 박스-라인 제거
+  box_line: {
+    tool: "숫자 강조 (1–9)",
+    tips: [
+      "숫자 패드 1~9를 하나씩 눌러 강조한 뒤, 각 행과 열을 훑으며 파란 후보 칸들이 단 하나의 3×3 박스 안에만 모여 있는지 확인하세요.",
+      "박스를 기준으로 줄을 지우는 '포인팅(Pointing)'과 반대로, 이 기법은 '줄(행·열)이 박스를 독점(Claiming)'하여 같은 박스의 다른 줄을 지우는 원리입니다."
+    ],
+    pitfall: "후보가 모여 있는 기준 행·열을 지우는 것이 아니라, 그 교차 칸들이 속한 '같은 3×3 박스의 나머지 행·열'에서 후보를 제거해야 합니다."
+  },
+
+  // 2. 쌍과 부분집합
+  naked_pair: {
+    tool: "2후보 칸 (B)",
+    tips: [
+      "보조 도구의 '2후보 칸(단축키 B)'을 켜면 후보가 딱 2개인 칸만 점선 테두리로 표시되어 같은 줄·박스의 쌍을 즉시 찾을 수 있습니다.",
+      "두 칸의 후보 구성이 {3, 5}, {3, 5}처럼 100% 일치해야 하며, 다른 제3의 숫자가 하나라도 섞여 있으면 네이키드 페어가 아닙니다."
+    ],
+    pitfall: "페어를 이룬 두 칸 내부의 숫자를 지우면 안 됩니다! 반드시 '같은 영역(행·열·박스)에 있는 나머지 다른 칸들'에서 그 두 숫자를 지우세요."
+  },
+  hidden_pair: {
+    tool: "다중 숫자 (M)",
+    tips: [
+      "각 영역에서 등장 횟수가 딱 2번뿐인 숫자들을 눈여겨보고, '다중 숫자(M)' 모드로 두 숫자를 동시에 켜서 정확히 같은 두 칸에만 겹치는지 확인하세요.",
+      "칸 안에 다른 후보들이 잔뜩 적혀 있어 눈에 잘 띄지 않으므로, 칸 단위가 아니라 '숫자별 등장 위치'로 스캔하는 것이 핵심입니다."
+    ],
+    pitfall: "네이키드 페어와 제거 위치가 정반대입니다! 다른 칸을 지우는 게 아니라 '히든 페어가 들어간 바로 그 두 칸 내부'에서 나머지 잡다한 후보들을 지워야 합니다."
+  },
+  naked_triple: {
+    tool: "다중 숫자 (M) + 2후보 칸 (B)",
+    tips: [
+      "세 칸 모두 후보 3개를 다 가질 필요가 없습니다! 실전에서는 {2,7} + {7,9} + {2,9}처럼 후보 2개짜리 세 칸이 모여서 이루는 네이키드 트리플이 훨씬 자주 나옵니다.",
+      "'다중 숫자(M)'를 켜고 의심되는 숫자 3개를 선택했을 때, 강조 테두리(부분집합 일치)가 같은 영역에 3칸 뜨면 즉시 성립합니다."
+    ],
+    pitfall: "세 칸의 후보 '합집합'이 정확히 3종류여야 합니다. 세 칸 중 한 곳에라도 4번째 숫자가 껴 있으면 트리플이 잠기지 않습니다."
+  },
+  hidden_triple: {
+    tool: "다중 숫자 (M)",
+    tips: [
+      "빈 칸이 5개 이상 남은 행·열·박스에서 등장 횟수가 2~3회뿐인 숫자 3종류를 골라 '다중 숫자(M)'로 동시에 켜 보세요.",
+      "켜진 후보들이 오직 3개의 칸 안에만 들어가 있다면(각 칸에 3개가 다 없어도 됨) 그 세 칸이 세 숫자를 독점합니다."
+    ],
+    pitfall: "주변의 다른 칸에서 세 숫자를 지우는 것이 아니라, '선택된 세 칸 내부에 섞여 있는 다른 후보 숫자들'만 골라 지워야 합니다."
+  },
+  naked_quad: {
+    tool: "다중 숫자 (M)",
+    tips: [
+      "한 줄이나 박스에 빈 칸이 5~7개 있을 때, 후보가 2~3개씩만 적힌 칸 네 개를 묶어 등장하는 숫자 종류를 세어 보세요.",
+      "네 칸에 적힌 모든 후보 숫자를 합쳤을 때 총 4종류 이하라면 나머지 빈 칸들에서 그 4종류 숫자를 한꺼번에 청소할 수 있습니다."
+    ],
+    pitfall: "네 칸 중 일부만 공유하는 영역이 아니라, 네 칸 모두가 공통으로 속한 행·열·박스 안의 외부 칸에서만 제거해야 합니다."
+  },
+  hidden_quad: {
+    tool: "다중 숫자 (M)",
+    tips: [
+      "빈 칸이 많은 영역에서 후보가 2~4번만 나타나는 숫자 4개를 '다중 숫자(M)'로 동시에 켜서 딱 4칸 안에만 모여 있는지 확인하세요.",
+      "실전에서 직접 찾기가 까다로울 땐 반대로 같은 영역에 '네이키드 페어/트리플'이 숨어 있지 않은지 함께 확인하면 같은 결과를 얻을 때도 많습니다."
+    ],
+    pitfall: "히든 부분집합의 공통 원칙대로, 네 칸 바깥이 아니라 '네 칸 안쪽에 더부살이하는 5번째 이후 후보들'을 제거하세요."
+  },
+
+  // 3. 피시 구조
+  x_wing: {
+    tool: "숫자 강조 (1–9)",
+    tips: [
+      "숫자 1~9를 하나씩 강조하며 후보가 '정확히 2칸'에만 있는 행(또는 열) 두 개가 위아래로 나란히 직사각형을 이루는지 스캔하세요.",
+      "직사각형 네 꼭짓점을 찾았다면 '어느 줄이 후보 2개뿐인 베이스(Base)인가?'를 먼저 확인하고, 그와 수직인 두 줄(커버, Cover)을 따라 시선을 이동하세요."
+    ],
+    pitfall: "가장 흔한 실수는 베이스 줄과 커버 줄을 거꾸로 착각하는 것입니다. 이미 후보가 2개뿐인 줄에는 지울 후보가 없으며, 반드시 반대 축 두 줄의 나머지 칸에서 지웁니다."
+  },
+  swordfish: {
+    tool: "숫자 강조 (1–9)",
+    tips: [
+      "9개의 꼭짓점이 전부 채워진 3×3 격자는 드뭅니다! 각 베이스 줄에 후보가 2개씩만 있어(예: 1·2열, 2·3열, 1·3열) 총 6칸으로 완성되는 소드피시가 가장 흔합니다.",
+      "특정 숫자를 강조했을 때 후보가 2~3개인 줄 세 개를 골라, 그 칸들이 놓인 반대 방향 줄 번호가 딱 3종류 안에 들어오는지 세어 보세요."
+    ],
+    pitfall: "베이스 줄(후보가 3줄 안에 갇힌 쪽)이 행인지 열인지 끝까지 확인하세요. 제거는 항상 반대 방향인 3개의 커버 줄에서 일어납니다."
+  },
+  jellyfish: {
+    tool: "숫자 강조 (1–9) + 칸 칠하기",
+    tips: [
+      "특정 숫자를 강조한 뒤 후보가 이미 확정된 줄을 제외하고, 남은 줄 중 후보가 2~4개로 적은 4개의 베이스 줄을 '칸 칠하기'로 표시해 보세요.",
+      "표시한 네 줄의 모든 후보가 반대 방향 4개의 커버 줄 안에만 정렬된다면, 그 네 커버 줄의 나머지 후보를 모두 지울 수 있습니다."
+    ],
+    pitfall: "베이스 줄 네 개 중 단 한 칸이라도 5번째 열(또는 행)로 삐져나가 있으면 젤리피시가 성립하지 않으니 네 줄 모두 꼼꼼히 대조하세요."
+  },
+  finned_x_wing: {
+    tool: "숫자 강조 (1–9)",
+    tips: [
+      "한 줄에는 후보가 깔끔히 2개인데, 다른 줄에는 같은 두 위치 외에 '한 박스 안에 1~2개의 여분 후보(핀)'가 살짝 더 붙어 있는 아쉬운 X-윙을 찾으세요.",
+      "핀(여분 후보)을 손가락으로 가렸을 때 완벽한 X-윙이 된다면 핀드 X-윙 조건을 만족합니다."
+    ],
+    pitfall: "일반 X-윙처럼 커버 줄 전체를 지우면 오답입니다! 오직 '핀이 들어 있는 그 3×3 박스 내부'이면서 커버 줄에 속한 칸에서만 제거할 수 있습니다."
+  },
+  finned_swordfish: {
+    tool: "숫자 강조 (1–9) + 후보 표시",
+    tips: [
+      "두 베이스 줄은 3개의 커버 줄 안에 깔끔히 정렬되고, 세 번째 베이스 줄에만 한 박스 안의 추가 핀 후보가 붙어 있는 구조를 찾으세요.",
+      "기본 소드피시 후보를 초록색, 삐져나온 핀 후보를 노란색으로 '후보 표시'해 두면 교차 제거 구역이 한눈에 보입니다."
+    ],
+    pitfall: "핀과 같은 3×3 박스 바깥에 있는 커버 줄 후보는 핀이 참일 때 지워지지 않으므로 절대 건드리면 안 됩니다."
+  },
+  sashimi_x_wing: {
+    tool: "숫자 강조 (1–9)",
+    tips: [
+      "X-윙의 네 꼭짓점 중 한 자리가 이미 다른 숫자로 채워져 비어 있더라도 포기하지 마세요! 그 빈 꼭짓점과 같은 박스의 같은 베이스 줄에 핀 후보가 있으면 사시미 X-윙이 됩니다.",
+      "한 줄의 2후보 강한 링크와, 다른 줄의 '한 꼭짓점 + 반대쪽 박스의 핀 묶음'을 짝지어 보세요."
+    ],
+    pitfall: "비어 있는 꼭짓점과 핀 후보가 반드시 '같은 베이스 줄이면서 같은 3×3 박스'에 있어야 하며, 제거 역시 그 박스 안의 커버 줄 칸에서만 가능합니다."
+  },
+
+  // 4. 짧은 체인
+  skyscraper: {
+    tool: "숫자 강조 (1–9) + 링크 긋기",
+    tips: [
+      "특정 숫자가 딱 2번씩만 나오는 두 행(또는 두 열)을 찾았을 때, 한쪽 끝만 같은 줄로 맞춰지고 반대쪽 끝(지붕)은 높이가 어긋난 '사다리꼴 빌딩' 모양을 찾으세요.",
+      "두 지붕 칸에는 최소 한 곳에 해당 숫자가 들어가므로, 한쪽 지붕과 같은 박스이면서 다른 지붕과 같은 줄에 있는 교차 칸들을 집중 확인하세요."
+    ],
+    pitfall: "일직선으로 맞춰진 '바닥' 쪽 칸들이 아니라, 높이가 서로 어긋난 '두 지붕 칸'을 동시에 바라보는 칸에서만 후보를 지워야 합니다."
+  },
+  two_string_kite: {
+    tool: "숫자 강조 (1–9) + 링크 긋기",
+    tips: [
+      "특정 숫자가 딱 2칸뿐인 '행 하나'와 '열 하나'를 찾고, 각각의 한쪽 끝이 같은 3×3 박스 안에서 대각선으로 만나는지 확인하세요.",
+      "박스 바깥으로 길게 뻗어 나간 나머지 두 끝점의 행과 열이 직각으로 만나는 단 한 칸(교차점)을 바로 확인하면 됩니다!"
+    ],
+    pitfall: "같은 박스 안에서 서로 연결 다리 역할을 하는 안쪽 두 칸이 아니라, 박스 바깥에 있는 '양쪽 꼬리 끝 칸'이 만나는 교차점을 지워야 합니다."
+  },
+  crane: {
+    tool: "숫자 강조 (1–9) + 링크 긋기",
+    tips: [
+      "3×3 박스 안에서 후보가 같은 줄에 있지 않고 '대각선 2칸'에만 남아 있는 박스를 발견하면 크레인 1순위 후보입니다!",
+      "그 박스 안의 두 칸 중 하나와 일직선(행 또는 열)으로 이어지는 외부의 2후보 줄(강한 링크)을 연결해 양 끝의 공통 시야를 찾으세요."
+    ],
+    pitfall: "박스 안의 두 후보가 같은 행이나 열에 나란히 있으면 이미 박스-라인/포인팅으로 처리되므로, 대각선 배치인지와 양 끝점 위치(시작점과 끝점)를 정확히 구분하세요."
+  },
+  empty_rectangle: {
+    tool: "숫자 강조 (1–9) + 칸 칠하기",
+    tips: [
+      "한 박스 안에서 후보가 3개 이상이더라도 전부 '하나의 행 + 하나의 열(L자·T자·십자 축)' 위에만 올라타 있는지 살펴보세요.",
+      "박스 외부에서 후보가 2개뿐인 강한 링크 줄 하나가 이 박스의 한쪽 축을 찌르면, 박스의 '나머지 축'과 강한 링크 '반대편 끝'이 만나는 칸이 제거 대상입니다."
+    ],
+    pitfall: "빈 사각형 박스의 두 축(행 축·열 축) 중 외부 강한 링크와 연결된 축이 아닌, '반대편 수직 축'을 따라 나가서 교차점을 찾아야 합니다."
+  },
+
+  // 5. 윙 기법
+  xy_wing: {
+    tool: "2후보 칸 (B)",
+    tips: [
+      "'2후보 칸(B)'을 켜서 점선 테두리 칸들만 띄운 뒤, 한 칸(피벗 {X,Y})이 같은 줄·박스에 있는 두 칸({X,Z}, {Y,Z})을 팔 벌려 바라보는 삼각 구도를 찾으세요.",
+      "세 칸의 후보를 모두 합쳤을 때 숫자 3종류(X, Y, Z)가 정확히 2번씩 등장하면 완벽한 XY-윙 조합입니다."
+    ],
+    pitfall: "중심 피벗 칸({X,Y})에는 Z가 없으므로 피벗과 겹치는지는 따질 필요가 없습니다! 오직 '두 날개 칸({X,Z}와 {Y,Z})을 동시에 바라보는 칸'에서만 Z를 지우세요."
+  },
+  w_wing: {
+    tool: "2후보 칸 (B) + 숫자 강조",
+    tips: [
+      "'2후보 칸(B)'을 켜고 보드 서로 다른 곳에 완전히 똑같은 두 숫자 {X, Y}를 가진 쌍둥이 칸 두 개를 먼저 찾으세요.",
+      "그다음 숫자 X(또는 Y)를 강조해, 두 쌍둥이 칸과 양 끝이 각각 맞닿는 외부의 2후보 줄/박스(강한 링크) 다리가 있는지 확인하면 빠릅니다."
+    ],
+    pitfall: "다리 역할을 한 숫자(X)를 지우는 것이 아닙니다! 외부 강한 링크가 X로 연결되었다면, 두 {X,Y} 칸이 공유하는 '반대편 숫자 Y'를 두 칸의 교차 시야에서 지워야 합니다."
+  },
+  xyz_wing: {
+    tool: "2후보 칸 (B) + 다중 숫자 (M)",
+    tips: [
+      "후보 3개짜리 피벗 칸 {X,Y,Z} 하나를 중심으로, 같은 박스에 날개 하나({X,Z})가 있고 같은 행/열 바깥에 다른 날개({Y,Z})가 있는 구성을 찾으세요.",
+      "세 칸 모두 공통 숫자 Z를 가지고 있어야 하며, 제거 가능한 위치는 항상 '피벗 박스 안이면서 바깥 날개와 같은 줄에 있는 1~2칸'뿐입니다!"
+    ],
+    pitfall: "XY-윙처럼 두 날개만 보는 박스 바깥 칸까지 지우면 오답입니다! 피벗 자신도 Z일 수 있으므로 반드시 '피벗 + 두 날개 세 칸 모두'를 동시에 보는 칸만 지우세요."
+  },
+  wxyz_wing: {
+    tool: "다중 숫자 (M) + 후보 표시",
+    tips: [
+      "박스와 한 줄이 만나는 구역 주변에서 후보가 적은 4칸을 모았을 때 숫자 종류가 총 4개({W,X,Y,Z})인지 '다중 숫자(M)'로 확인하세요.",
+      "4개 숫자 중 3개는 같은 박스나 같은 줄 안에 갇혀 서로 부딪히고(제한됨), 단 1개의 숫자 Z만 두 영역에 나뉘어 떨어져 있는지(비제한) 체크하세요."
+    ],
+    pitfall: "네 칸 중 Z가 적혀 있는 '모든 칸'(2칸이든 3칸이든 4칸이든 전부)을 동시에 바라보는 외부 칸에서만 Z를 제거할 수 있습니다."
+  },
+  bent_quad: {
+    tool: "다중 숫자 (M) + 칸 칠하기",
+    tips: [
+      "일직선이 아니라 ㄱ자·ㄴ자처럼 교차하는 두 영역(박스+줄 또는 행+열)에 걸쳐 있는 4칸의 후보 합집합이 딱 4종류인지 살펴보세요.",
+      "네 칸을 색칠해 두고, 패턴 안의 서로 떨어져 있는(서로 바라보지 않는) 유일한 숫자 Z를 찾아 그 Z들을 모두 보는 교차 칸을 공략하세요."
+    ],
+    pitfall: "패턴 내부에서 서로 모든 위치를 바라보는 제한된 숫자(X, Y, W)가 아니라, 서로 떨어져 양쪽에 나뉜 비제한 숫자(Z)만 외부 교차 칸에서 제거할 수 있습니다."
+  },
+
+  // 6. 유일성
+  ur_type1: {
+    tool: "2후보 칸 (B)",
+    tips: [
+      "'2후보 칸(B)'을 켜면 똑같은 {A, B} 두 후보만 가진 세 칸이 직사각형의 세 모서리를 이루는 모습이 즉시 눈에 들어옵니다!",
+      "나머지 네 번째 모서리 칸을 찾아 그 칸에 들어 있는 {A, B} 두 후보를 지우면 단숨에 풀립니다."
+    ],
+    pitfall: "유일 사각형의 절대 규칙: 네 꼭짓점이 반드시 '2개의 3×3 박스' 안에만 걸쳐 있어야 합니다! 4개의 박스에 흩어진 직사각형에서는 유일 사각형이 성립하지 않습니다."
+  },
+  ur_type2: {
+    tool: "2후보 칸 (B) + 숫자 강조",
+    tips: [
+      "2박스에 걸친 직사각형에서 한쪽 변의 두 칸은 순수 {A, B}이고, 맞은편 변의 두 칸은 똑같은 숫자 X 하나만 더 붙은 {A, B, X}인지 확인하세요.",
+      "두 {A, B, X} 칸은 최소 한 곳이 X여야 하므로, 마치 X에 대한 '잠긴 쌍(포인팅/클레이밍)'처럼 같은 줄·박스에서 X를 지울 수 있습니다."
+    ],
+    pitfall: "{A, B, X} 칸 내부의 A나 B를 지우는 기법이 아닙니다! 두 {A, B, X} 칸 바깥에서 그 두 칸을 동시에 바라보는 '추가 숫자 X'를 제거하세요."
+  },
+  ur_type3: {
+    tool: "2후보 칸 (B) + 다중 숫자 (M)",
+    tips: [
+      "사각형의 추가 후보가 있는 인접 두 칸에서 기본 쌍 {A, B}를 머릿속으로 지우고, 남은 추가 후보들만 합쳐 하나의 '가상 칸'으로 생각하세요.",
+      "그 가상 칸의 후보들과 같은 줄·박스에 있는 다른 빈 칸 하나(또는 둘)를 합쳐 네이키드 페어/트리플이 만들어지는지 확인하면 됩니다."
+    ],
+    pitfall: "가상 칸을 이룬 사각형 모서리 칸이나 짝꿍 칸 자체를 지우지 말고, 그 영역의 '나머지 제3의 외부 칸들'에서 부분집합 숫자들을 지우세요."
+  },
+  ur_type4: {
+    tool: "숫자 강조 (1–9)",
+    tips: [
+      "순수 {A, B} 두 칸의 맞은편 두 모서리 칸을 놓고, 숫자 A와 B를 번갈아 강조해 그 줄(또는 박스)의 다른 칸에 A나 B가 또 있는지 확인하세요.",
+      "만약 그 영역에서 숫자 A가 사각형의 두 모서리 칸에만 존재(강한 링크)한다면, 치명적 패턴을 막기 위해 그 두 칸에서 '반대편 숫자 B'가 즉시 탈락합니다!"
+    ],
+    pitfall: "강한 링크를 이룬 숫자(꼭 들어가야 하는 숫자)를 지우면 정반대 오답이 됩니다! 강한 링크가 아닌 '짝꿍 반대 숫자'를 두 모서리 칸에서 지우세요."
+  },
+  ur_type5: {
+    tool: "2후보 칸 (B) + 숫자 강조",
+    tips: [
+      "Type 2와 원리는 같지만 {A, B, X} 칸이 대각선 두 모서리이거나 세 모서리에 걸쳐 있는 형태입니다.",
+      "추가 후보 X를 숫자 패드로 강조한 뒤, 사각형 안에서 X를 가진 모든 모서리 칸(2칸 또는 3칸)과 영향권이 동시에 겹치는 외부 칸을 찾으세요."
+    ],
+    pitfall: "사각형 안에서 X가 들어 있는 모서리가 3칸이라면, 2칸만 보는 곳이 아니라 '3칸 모두를 동시에 바라보는 칸'에서만 X를 지울 수 있습니다."
+  },
+  ur_type6: {
+    tool: "숫자 강조 (1–9)",
+    tips: [
+      "순수 {A, B} 두 칸이 서로 대각선에 놓여 있을 때, 숫자 A와 B를 각각 강조해 사각형의 두 행과 두 열 바깥에 해당 숫자가 아예 없는지(작은 X-윙 형태) 확인하세요.",
+      "사각형의 행·열에서 외부 후보가 전혀 없는 숫자 쪽이 추가 후보가 있는 대각선 두 칸에서 제거됩니다."
+    ],
+    pitfall: "순수 {A, B}인 대각선 두 칸을 건드리지 말고, 추가 후보가 섞여 있는 '다른 대각선 두 칸'에서만 해당 숫자를 지우세요."
+  },
+  avoidable_rect: {
+    tool: "숫자 강조 (1–9)",
+    tips: [
+      "검은색 초기 힌트(Given)가 아니라 '파란색 글씨(풀이 중 채운 숫자)'로 채워진 칸들이 2박스에 걸쳐 직사각형 3모서리를 이루고 있는지 스캔하세요.",
+      "세 모서리가 예를 들어 7, 1, 1처럼 채워져 있다면, 빈 네 번째 모서리 칸에는 대칭을 완성하는 숫자 7이 절대 들어갈 수 없습니다."
+    ],
+    pitfall: "네 모서리 중 단 한 칸이라도 검은색 초기 주어진 숫자(Given)가 포함되어 있으면 회피 사각형을 절대 사용할 수 없습니다!"
+  },
+  hidden_rect: {
+    tool: "2후보 칸 (B) + 숫자 강조",
+    tips: [
+      "2박스 사각형 네 칸이 모두 {A, B}를 포함하는데 순수 {A, B} 칸이 딱 1개뿐이어도 포기하지 마세요! 그 순수 {A, B} 칸의 '정반대 대각선 칸'을 과녁으로 삼으세요.",
+      "과녁 칸을 지나는 행과 열에서 A 또는 B 중 어느 숫자가 사각형 내부에만 갇혀 있는지 확인하면, 그 반대 숫자를 과녁 칸에서 지울 수 있습니다."
+    ],
+    pitfall: "순수 {A, B} 시작 칸이 아니라 반드시 '대각선 정반대편 모서리 칸' 단 한 곳에서만 후보가 제거됩니다."
+  },
+  bug_plus_1: {
+    tool: "2후보 칸 (B)",
+    tips: [
+      "'2후보 칸(B)'을 켜는 순간 바로 보입니다! 보드의 거의 모든 빈 칸에 점선 테두리가 쳐지는데, 딱 한 칸만 테두리가 없는(후보 3개짜리) 국면입니다.",
+      "유일한 3후보 칸이 속한 행(또는 열·박스)을 보고, 세 후보 중 그 줄에 '3번 등장하는 숫자' 하나만 남기고 나머지 두 후보를 지우세요."
+    ],
+    pitfall: "3번 등장하는 숫자가 그 칸의 '정답'입니다! 정답 숫자를 클릭해 지우지 않도록 주의하고, 같은 칸의 나머지 두 후보를 클릭해 제거하세요."
+  },
+
+  // 7. 색칠
+  simple_coloring: {
+    tool: "숫자 강조 + 후보 표시",
+    tips: [
+      "숫자 하나를 강조한 뒤, 한 줄이나 박스에 후보가 딱 2개뿐인 강한 링크들을 찾아 '후보 표시' 도구의 초록색과 파란색으로 번갈아 칠해 나가세요.",
+      "칠하다가 ① 무색 후보가 초록과 파랑을 동시에 보거나(색 함정), ② 같은 줄·박스에 같은 색 두 개가 충돌하면(색 충돌) 바로 제거 대상을 찾을 수 있습니다."
+    ],
+    pitfall: "후보가 3개 이상인 약한 링크 줄에서는 색을 건너뛰어 칠하면 안 됩니다! 오직 후보가 딱 2개인 강한 링크로만 색깔 사슬을 이어가세요."
+  },
+  medusa_3d: {
+    tool: "2후보 칸 (B) + 후보 표시",
+    tips: [
+      "심플 컬러링에 '2후보 칸 내부의 두 숫자도 서로 반대 색으로 칠한다'는 규칙 하나만 추가하면 됩니다! 가장 길게 뻗어 나갈 만한 2후보 칸에서 초록/파랑 색칠을 시작하세요.",
+      "같은 칸에 두 색이 들어오면 그 칸의 나머지 후보가 탈락하고, 초록과 파랑 양쪽 팀 모두와 충돌하는 모든 무색 후보를 한 번에 제거할 수 있습니다."
+    ],
+    pitfall: "후보가 3개인 칸 내부에서는 두 숫자를 반대 색으로 칠할 수 없습니다. 칸 내부 색 전환은 반드시 후보가 2개인 칸에서만 허용됩니다."
+  },
+
+  // 8. 체인
+  x_chain: {
+    tool: "숫자 강조 + 링크 긋기",
+    tips: [
+      "단일 숫자를 강조한 뒤, 후보가 2개뿐인 강한 링크(실선)들을 먼저 눈으로 찍어 두고 그 사이를 같은 줄·박스의 약한 링크(점선)로 징검다리처럼 연결하세요.",
+      "보조 도구의 '링크 긋기'로 실선→점선→실선→점선→실선(홀수 개의 실선)을 직접 그어 보면 시작점과 끝점이 명확해집니다."
+    ],
+    pitfall: "반드시 '강한 링크(실선)'로 시작해서 '강한 링크(실선)'로 끝나야 합니다. 약한 링크로 끝나는 체인에서는 양 끝점 제거가 성립하지 않습니다."
+  },
+  xy_chain: {
+    tool: "2후보 칸 (B) + 링크 긋기",
+    tips: [
+      "'2후보 칸(B)'을 켜면 보드 위의 징검다리 후보 칸들이 전부 드러납니다! {7,8}→{8,4}→{4,8}→{8,7}처럼 끝 숫자가 맞물리는 도미노 경로를 따라가 보세요.",
+      "시작 칸에 남긴 숫자와 마지막 칸에 남는 숫자가 똑같은 숫자 Z로 일치할 때, 두 끝 칸을 동시에 바라보는 외부 칸의 Z를 지웁니다."
+    ],
+    pitfall: "사슬 중간의 칸들이 아니라 반드시 '사슬의 맨 처음 칸과 맨 마지막 칸' 두 곳을 동시에 바라보는 칸에서만 공통 숫자 Z를 제거하세요."
+  },
+  aic: {
+    tool: "2후보 칸 (B) + 링크 긋기",
+    tips: [
+      "'2후보 칸 내부 전환(실선)'과 '한 영역 내 2후보 위치 이동(실선)' 두 가지 무기를 자유롭게 섞어 쓰는 체인입니다.",
+      "지우고 싶은 후보 주변에서 강한 링크로 출발해 '실선(확정) → 점선(제거) → 실선(확정)' 리듬으로 출발 숫자와 같은 숫자로 끝나는 길을 찾아보세요."
+    ],
+    pitfall: "'만약 시작 후보가 아니라면 →(실선) 참 →(점선) 거짓 →(실선) 끝 후보가 참!' 가정법으로 한 번만 검산하면 방향 실수를 100% 막을 수 있습니다."
+  },
+  grouped_x_chain: {
+    tool: "숫자 강조 + 링크 긋기",
+    tips: [
+      "일반 X-Chain을 잇다가 한 박스의 같은 줄에 후보 2~3개가 나란히 모여 막힐 때, 그 2~3칸을 '하나의 큰 묶음 칸(그룹 노드)'으로 보고 체인을 계속 이어 보세요.",
+      "박스 안에서 그 묶음 외에 다른 후보가 딱 1칸뿐이라면 '묶음 ↔ 단일 칸' 사이에 강력한 실선 링크가 만들어집니다!"
+    ],
+    pitfall: "그룹 노드는 반드시 '같은 박스와 같은 행(또는 열)이 겹치는 교차 구역(최대 3칸)' 안에 모여 있어야 하나의 노드로 묶을 수 있습니다."
+  },
+  grouped_aic: {
+    tool: "2후보 칸 (B) + 링크 긋기",
+    tips: [
+      "2후보 셀에서 숫자를 바통 터치하다가 특정 숫자의 박스-라인 묶음(2~3칸 그룹)을 징검다리로 건너뛰어 다시 2후보 셀로 이어지는 경로를 찾으세요.",
+      "막막할 때는 후보 개수가 적은 숫자부터 강조해 박스 교차 구역의 그룹 강한 링크 위치를 먼저 파악해 두면 길 찾기가 훨씬 수월합니다."
+    ],
+    pitfall: "체인의 끝점이 그룹 노드일 경우, 그 그룹 안의 '모든 칸'을 동시에 바라보는 위치(같은 줄 또는 같은 박스)에서만 후보를 지울 수 있습니다."
+  },
+  nishio: {
+    tool: "후보 표시 + 링크 긋기",
+    tips: [
+      "연쇄 반응이 많이 일어날 것 같은 핵심 교차 칸(또는 2후보 칸이 밀집한 곳)의 후보 하나를 골라 '만약 이 숫자가 정답이라면?' 하고 싱글 확정을 따라가 보세요.",
+      "보조 도구의 '후보 표시'로 강제 확정되는 후보들을 초록색으로 찍어 나가다 보면, 한 빈 칸의 모든 후보가 지워지는 모순 지점을 깔끔하게 포착할 수 있습니다."
+    ],
+    pitfall: "모순이 발생한 마지막 보라색 칸을 지우는 것이 아닙니다! 모순을 유발한 '맨 처음 가정했던 출발점 후보'가 거짓이므로 그 출발 후보를 제거하세요."
+  },
+
+  // 9. ALS
+  als_xz: {
+    tool: "다중 숫자 (M) + 칸 칠하기",
+    tips: [
+      "가장 찾기 쉬운 ALS는 '단 1칸에 후보 2개(1칸 2후보)' 또는 '같은 줄·박스의 2칸에 후보 3개(2칸 3후보)' 묶음입니다! 작은 ALS부터 짝지어 보세요.",
+      "두 ALS 묶음 사이에 ① 서로 모든 위치를 바라보는 연결 숫자 X(RCC)와 ② 제거할 공통 숫자 Z 두 개가 공유되는지 확인합니다."
+    ],
+    pitfall: "연결 숫자 X는 두 ALS에 들어 있는 모든 X가 서로 같은 줄·박스로 완전히 바라봐야 하며, 제거는 '두 ALS의 모든 Z'를 동시에 보는 외부 칸에서만 가능합니다."
+  },
+  doubly_linked_als_xz: {
+    tool: "다중 숫자 (M) + 칸 칠하기",
+    tips: [
+      "두 ALS 묶음이 서로 완전히 바라보는 제한 공통 숫자(RCC)를 1개가 아니라 '2종류(X1, X2)'나 공유하는지 확인하세요.",
+      "이 구조가 완성되면 두 ALS는 사실상 잠긴 집합이 되므로, X1·X2를 제외한 각 ALS의 나머지 모든 후보들이 해당 줄·박스 외부에서 대거 제거됩니다!"
+    ],
+    pitfall: "연결 고리인 두 RCC 숫자(X1, X2)와 달리, 나머지 숫자들은 '자신이 속한 ALS의 해당 숫자 칸들을 모두 바라보는 외부 칸'에서 각각 제거해야 합니다."
+  },
+  als_xy_wing: {
+    tool: "칸 칠하기 + 후보 표시",
+    tips: [
+      "일반 XY-윙의 세 칸(피벗 1 + 날개 2) 중 한두 개가 '2칸 3후보' 같은 작은 ALS 묶음으로 커진 형태라고 생각하면 훨씬 직관적입니다!",
+      "중심 묶음(파랑)이 첫째 날개와는 숫자 X로, 둘째 날개와는 다른 숫자 Y로 각각 제한 연결(RCC)되어 있고, 두 날개에 공통 숫자 Z가 있는지 확인하세요."
+    ],
+    pitfall: "두 연결 숫자 X와 Y는 반드시 서로 다른 숫자여야 하며, 제거 대상 Z는 '두 날개 ALS에 있는 모든 Z 위치'를 동시에 바라보는 칸이어야 합니다."
+  },
+  sue_de_coq: {
+    tool: "다중 숫자 (M) + 칸 칠하기",
+    tips: [
+      "박스와 행(또는 열)이 만나는 교차 구역의 빈 칸 2개에 후보 4종류가 들어 있을 때(2칸 4후보), 같은 줄 바깥의 2후보 칸 하나와 같은 박스 바깥의 2후보 칸 하나를 찾아보세요!",
+      "'교차 칸 수 + 줄 보조 칸 수 + 박스 보조 칸 수 = 전체 후보 숫자 종류 수'가 딱 맞아떨어지고 줄 보조와 박스 보조의 숫자가 겹치지 않으면 완성입니다."
+    ],
+    pitfall: "제거 방향을 정확히 나누세요! 줄 보조 칸(파랑) 쪽 숫자들은 '같은 줄의 나머지 칸'에서, 박스 보조 칸(노랑) 쪽 숫자들은 '같은 박스의 나머지 칸'에서 지웁니다."
+  },
+  ape: {
+    tool: "2후보 칸 (B) + 후보 표시",
+    tips: [
+      "같은 박스 안의 두 대상 칸(특히 한 칸은 후보 2개, 다른 칸은 후보 3~4개인 쌍)을 잡고, 두 칸을 동시에 바라보는 주변의 '2후보 칸(B)'들을 모두 찾으세요.",
+      "주변에 {5,7}, {7,8} 같은 2후보 칸들이 포진해 있다면, 대상 칸 두 곳이 그 숫자 쌍을 똑같이 가져가는 순간 주변 2후보 칸이 비어버리므로 조합을 하나씩 지워 나갈 수 있습니다."
+    ],
+    pitfall: "주변의 노란색 2후보 칸에서 숫자를 지우는 것이 아니라, 모든 가능한 짝 조합이 전멸한 '파란색 두 대상 칸 중 한 곳'에서 해당 후보를 제거합니다."
+  }
+};
+
 // === techniques_meta.js ===
 // Complete metadata, Korean tutorials, and dynamic coordinate-aware hint/explanation generator
 // for all 44 Sudoku techniques across 9 categories.
@@ -1655,6 +2551,15 @@ const TECHNIQUES = [
     ]
   }
 ];
+
+for (const t of TECHNIQUES) {
+  const coach = TECHNIQUE_COACHING[t.id];
+  if (coach) {
+    t.tool = coach.tool;
+    t.tips = coach.tips;
+    t.pitfall = coach.pitfall;
+  }
+}
 const TECH_MAP = Object.fromEntries(TECHNIQUES.map(t => [t.id, t]));
 
 // Helper formatting functions for dynamic Korean explanations
@@ -1758,6 +2663,9 @@ function iGa(d) {
 function roEuro(d) {
   return [3, 6].includes(Number(d)) ? "으로" : "로";
 }
+function eunNeun(d) {
+  return hasBatchimDigit(d) ? "은" : "는";
+}
 
 function nodesPhrase(nodes) {
   const coords = [...new Set(nodes.map(n => cellCoord(n.r, n.c)))];
@@ -1819,7 +2727,7 @@ function buildEasyExplanation({
       `핵심은 '양자택일'입니다. ${sPos}에 ${sD}${iGa(sD)} 들어가거나, 만약 안 들어가면 연쇄 반응을 따라 ${ePos}에 ${eD}${iGa(eD)} 반드시 들어갑니다. 어느 쪽이 되든 두 끝자리의 영향권이 겹치는 ${elimSummary}${elimObjJosa} 지울 수 있습니다.`;
 
     const walkthrough = [
-      `만약 시작점인 ${sPos}에 ${sD}${iGa(sD)} 들어간다면, 같은 줄·박스에 있는 ${elimSummary}은(는) 바로 탈락합니다.`,
+      `만약 시작점인 ${sPos}에 ${sD}${iGa(sD)} 들어간다면, 같은 줄·박스에 있는 ${elimSummary}${eunNeun(lastRedDigit)} 바로 탈락합니다.`,
       `반대로 ${sPos}에 ${sD}${iGa(sD)} 안 들어간다고 가정해 화살표를 따라가 봅니다.`
     ];
 
@@ -1947,18 +2855,252 @@ function buildEasyExplanation({
     };
   }
 
-  // 7. Fish, Subsets, Box-Line, Wings (XYZ/WXYZ/Bent Quad), Uniqueness, ALS
+  const candsOf = (r, c) => {
+    const m = puzzle.cands[r * 9 + c] || 0;
+    const ds = [];
+    for (let d = 1; d <= 9; d++) {
+      if (m & (1 << (d - 1))) ds.push(d);
+    }
+    return ds;
+  };
+  const cellWithSet = (r, c) => `${cellCoord(r, c)}{${candsOf(r, c).join(",")}}`;
+
+  // 7. Box-Line Reduction (Claiming)
+  if (tid === "box_line") {
+    const lineH = (puzzle.houses || []).find(h => h.type !== "box");
+    const boxH = (puzzle.houses || []).find(h => h.type === "box");
+    const lStr = lineH ? houseLabel(lineH) : houseStrs[0] || "기준 줄";
+    const bStr = boxH ? houseLabel(boxH) : houseStrs[1] || "해당 박스";
+    const d = (puzzle.focusDigits && puzzle.focusDigits[0]) || lastRedDigit;
+    return {
+      reason: `${lStr}에서 숫자 ${d}${iGa(d)} 들어갈 수 있는 자리는 교차 칸인 ${patCoords.join(", ")}뿐이며 모두 ${bStr} 안에 모여 있습니다. 따라서 같은 ${bStr}의 다른 줄에 있는 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `${lStr} 전체를 살펴보면 후보 ${d}${iGa(d)} 오직 ${patCoords.join(", ")}에만 남아 있습니다.`,
+        `이 교차 칸들은 모두 ${bStr} 내부에 속하므로, ${lStr}의 ${d} 정답이 어디에 놓이든 ${bStr}의 ${d} 자리를 차지하게 됩니다.`,
+        `결론: 같은 ${bStr}의 다른 줄에 있는 ${elimSummary}${elimObjJosa} 모두 지웁니다.`
+      ]
+    };
+  }
+
+  // 8. Naked Subsets (Pair / Triple / Quad)
+  if (tid === "naked_pair" || tid === "naked_triple" || tid === "naked_quad") {
+    const hStr = houseStrs[0] || "같은 영역";
+    const n = patCoords.length;
+    const detailStr = (puzzle.cellMarks || []).map(m => cellWithSet(m.r, m.c)).join(", ");
+    return {
+      reason: `${hStr} 안의 ${n}칸(${detailStr})에 들어 있는 후보들을 모두 합쳐도 {${focusStr}} 딱 ${n}종류뿐입니다. 이 숫자들은 해당 ${n}칸에 완전히 잠기므로, 같은 ${hStr}의 다른 칸에서 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `${hStr}에서 선택된 ${n}칸(${detailStr})의 후보 구성을 확인합니다.`,
+        `${n}개의 빈 칸에 후보 종류도 정확히 {${focusStr}} ${n}개뿐이므로, 한 칸에 하나씩 남김없이 배정됩니다.`,
+        `결론: 같은 ${hStr}의 나머지 빈 칸에는 {${focusStr}} 중 어느 숫자도 들어갈 수 없으므로 ${elimSummary}${elimObjJosa} 지웁니다.`
+      ]
+    };
+  }
+
+  // 9. Hidden Subsets (Pair / Triple / Quad)
+  if (tid === "hidden_pair" || tid === "hidden_triple" || tid === "hidden_quad") {
+    const hStr = houseStrs[0] || "같은 영역";
+    const n = patCoords.length;
+    const detailStr = (puzzle.cellMarks || []).map(m => cellWithSet(m.r, m.c)).join(", ");
+    return {
+      reason: `${hStr} 전체에서 숫자 {${focusStr}}가 후보로 나타나는 칸은 오직 ${patCoords.join(", ")}(${n}칸)뿐입니다. 이 ${n}칸은 반드시 {${focusStr}}가 독점해야 하므로, 칸 내부의 다른 후보인 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `${hStr} 안에서 숫자 {${focusStr}}가 등장하는 위치를 모두 찾으면 ${detailStr} 딱 ${n}칸뿐입니다.`,
+        `${n}종류의 숫자가 들어갈 수 있는 유일한 ${n}칸이므로, 이 칸들에는 다른 숫자가 끼어들 자리가 없습니다.`,
+        `결론: ${patCoords.join(", ")} 칸 내부에 함께 적혀 있던 불필요한 후보(${elimSummary})${elimObjJosa} 모두 지웁니다.`
+      ]
+    };
+  }
+
+  // 10. Standard Fish (X-Wing / Swordfish / Jellyfish)
+  if (tid === "x_wing" || tid === "swordfish" || tid === "jellyfish") {
+    const bases = (puzzle.houses || []).filter(h => h.color === "green").map(houseLabel);
+    const covers = (puzzle.houses || []).filter(h => h.color !== "green").map(houseLabel);
+    const d = (puzzle.focusDigits && puzzle.focusDigits[0]) || lastRedDigit;
+    return {
+      reason: `베이스 줄(${bases.join(", ")})에서 숫자 ${d}의 후보 위치(${cellList(patCoords, 8)})가 모두 반대축 커버 줄(${covers.join(", ")}) 안에만 정렬되어 있습니다. 따라서 커버 줄의 나머지 칸에 있는 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `초록색 베이스 줄(${bases.join(", ")}) 각각에서 숫자 ${d}${iGa(d)} 들어갈 수 있는 칸은 ${cellList(patCoords, 8)}뿐입니다.`,
+        `${bases.length}개의 베이스 줄에서 확정될 ${bases.length}개의 숫자 ${d}${iGa(d)} 정확히 ${covers.length}개의 커버 줄(${covers.join(", ")})을 하나씩 모두 차지합니다.`,
+        `결론: 커버 줄(${covers.join(", ")})에 속한 패턴 바깥 칸의 ${elimSummary}${elimObjJosa} 모두 제거합니다.`
+      ]
+    };
+  }
+
+  // 11. Finned & Sashimi Fish
+  if (tid === "finned_x_wing" || tid === "finned_swordfish" || tid === "sashimi_x_wing") {
+    const bases = (puzzle.houses || []).filter(h => h.color === "green").map(houseLabel).join(", ");
+    const covers = (puzzle.houses || []).filter(h => h.color !== "green").map(houseLabel).join(", ");
+    const bodyCoords = (puzzle.cellMarks || []).filter(m => m.color === "green").map(m => cellCoord(m.r, m.c));
+    const finCoords = (puzzle.cellMarks || []).filter(m => m.color === "amber").map(m => cellCoord(m.r, m.c));
+    const d = (puzzle.focusDigits && puzzle.focusDigits[0]) || lastRedDigit;
+    return {
+      reason: `베이스 줄(${bases})의 피시 몸통(${cellList(bodyCoords, 6)})에 같은 박스의 노란 핀 후보(${finCoords.join(", ")})가 붙어 있습니다. 핀이 정답이든 기본 피시가 성립하든 핀 박스와 커버 줄(${covers})이 만나는 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `베이스 줄(${bases})에서 초록 피시 후보(${cellList(bodyCoords, 6)}) 외에 여분 핀 후보가 ${finCoords.join(", ")}(노란색)에 있습니다.`,
+        `경우 1: 노란 핀(${finCoords.join(", ")})에 ${d}${iGa(d)} 들어가면, 같은 3×3 박스에 있는 ${elimSummary}${iGa(d)} 바로 탈락합니다.`,
+        `경우 2: 핀에 ${d}${iGa(d)} 안 들어가면 기본 피시 구조가 완성되어 커버 줄(${covers})의 ${elimSummary}${iGa(d)} 탈락합니다. 어느 쪽이든 확실히 지울 수 있습니다.`
+      ]
+    };
+  }
+
+  // 12. XYZ-Wing, WXYZ-Wing, Bent Quad
+  if (tid === "xyz_wing") {
+    const pivot = (puzzle.cellMarks || []).find(m => m.color === "blue");
+    const wings = (puzzle.cellMarks || []).filter(m => m.color === "amber");
+    const greenCand = patternCandMarks.find(m => m.color === "green");
+    const zD = greenCand ? greenCand.d : lastRedDigit;
+    const pStr = pivot ? cellWithSet(pivot.r, pivot.c) : patCoords[0];
+    const wStr = wings.map(w => cellWithSet(w.r, w.c)).join(", ");
+    return {
+      reason: `파란 피벗 칸 ${pStr}과 두 노란 날개 칸 ${wStr} 세 곳 중 최소 한 곳에는 반드시 숫자 ${zD}${iGa(zD)} 들어갑니다. 따라서 세 칸 모두를 동시에 바라보는 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `중심 피벗 ${pStr}이 같은 박스·줄의 두 날개 ${wStr}을 바라보며, 세 칸 모두 후보 ${zD}${eulReul(zD)} 가지고 있습니다.`,
+        `피벗이 ${zD}이면 그대로 성립하고, 피벗이 나머지 두 숫자 중 무엇이 되더라도 두 날개 중 한 곳에 반드시 ${zD}${iGa(zD)} 확정됩니다.`,
+        `결론: 피벗과 두 날개(세 칸 전부)의 공통 시야에 놓인 ${elimSummary}${elimObjJosa} 지웁니다.`
+      ]
+    };
+  }
+
+  if (tid === "wxyz_wing" || tid === "bent_quad") {
+    const detailStr = (puzzle.cellMarks || []).map(m => cellWithSet(m.r, m.c)).join(", ");
+    const greenCands = patternCandMarks.filter(m => m.color === "green");
+    const zD = greenCands.length ? greenCands[0].d : lastRedDigit;
+    const zCoords = [...new Set(greenCands.map(m => cellCoord(m.r, m.c)))].join(", ");
+    return {
+      reason: `네 칸(${detailStr})의 후보 합집합이 {${focusStr}} 딱 4종류이며, 그중 서로 떨어져 있는 비제한 숫자 ${zD}${iGa(zD)} ${zCoords} 중 최소 한 곳에 강제됩니다. 따라서 모든 ${zD} 위치를 동시에 보는 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `패턴을 이루는 4칸(${detailStr})에 적힌 후보들을 합치면 {${focusStr}} 4종류뿐입니다.`,
+        `나머지 3종류 숫자는 같은 영역 안에서 서로 부딪혀 최대 3칸만 채울 수 있으므로, 비제한 숫자 ${zD}(초록색: ${zCoords}) 중 최소 하나는 반드시 참이 됩니다.`,
+        `결론: 패턴 내 모든 ${zD} 칸(${zCoords})을 동시에 바라보는 ${elimSummary}${elimObjJosa} 지웁니다.`
+      ]
+    };
+  }
+
+  // 13. Uniqueness (UR Type 1..6 & Hidden Rectangle)
+  if (tid === "ur_type1") {
+    const pureCoords = (puzzle.cellMarks || []).filter(m => m.color === "blue").map(m => cellCoord(m.r, m.c));
+    const target = (puzzle.cellMarks || []).find(m => m.color === "amber");
+    const tCoord = target ? cellWithSet(target.r, target.c) : patCoords[patCoords.length - 1];
+    return {
+      reason: `두 박스에 걸친 직사각형 중 세 모서리(${pureCoords.join(", ")})가 이미 순수 {${focusStr}}만 가지고 있습니다. 남은 모서리 ${tCoord}마저 {${focusStr}} 중 하나가 되면 해가 2개가 되므로, ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `${patCoords.join(", ")} 네 칸은 2개의 박스에 걸쳐 직사각형을 이루고, 세 칸(${pureCoords.join(", ")})은 후보가 {${focusStr}}뿐입니다.`,
+        `만약 네 번째 칸(${target ? cellCoord(target.r, target.c) : ""})에도 {${focusStr}}가 들어가면 네 모서리의 두 숫자를 서로 맞바꿔도 규칙이 성립하는 치명적 패턴(복수 정답)이 됩니다.`,
+        `결론: 유일해를 지키기 위해 네 번째 모서리에서 ${elimSummary}${elimObjJosa} 모두 지웁니다.`
+      ]
+    };
+  }
+
+  if (tid === "ur_type2" || tid === "ur_type5") {
+    const greenCands = patternCandMarks.filter(m => m.color === "green");
+    const xD = greenCands.length ? greenCands[0].d : lastRedDigit;
+    const xCoords = [...new Set(greenCands.map(m => cellCoord(m.r, m.c)))].join(", ");
+    const pairDigits = (puzzle.focusDigits || []).filter(d => d !== xD).join(", ");
+    return {
+      reason: `2박스 유일 사각형(${patCoords.join(", ")})의 치명적 쌍 {${pairDigits}}을 피하려면, 추가 후보 ${xD}가 붙은 모서리(${xCoords}) 중 최소 한 곳은 반드시 ${xD}${iGa(xD)} 되어야 합니다. 따라서 이 칸들을 모두 바라보는 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `사각형 네 모서리(${patCoords.join(", ")}) 모두 기본 후보 쌍 {${pairDigits}}을 공유하며, ${xCoords}에만 동일한 추가 후보 ${xD}(초록색)가 들어 있습니다.`,
+        `만약 ${xCoords}에서 모두 ${xD}${iGa(xD)} 빠지면 네 칸 모두 순수 {${pairDigits}}만 남아 정답이 2개가 되는 모순에 빠집니다.`,
+        `결론: ${xCoords} 중 최소 한 곳은 ${xD}이므로, 이 위치들을 동시에 바라보는 ${elimSummary}${elimObjJosa} 제거합니다.`
+      ]
+    };
+  }
+
+  if (tid === "ur_type3") {
+    const urCells = (puzzle.cellMarks || []).filter(m => m.color === "blue").map(m => cellCoord(m.r, m.c));
+    const allyCells = (puzzle.cellMarks || []).filter(m => m.color === "amber").map(m => cellWithSet(m.r, m.c));
+    const extraDigits = [...new Set(patternCandMarks.filter(m => m.color === "green").map(m => m.d))].sort((a, b) => a - b);
+    const hStr = houseStrs[0] || "같은 영역";
+    return {
+      reason: `유일 사각형(${urCells.join(", ")})의 치명적 쌍 {${focusStr}}을 막기 위해 추가 후보 {${extraDigits.join(", ")}} 중 최소 하나가 선택되어야 하며, 이것이 ${hStr}의 ${allyCells.join(", ")} 칸과 네이키드 부분집합을 이루어 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `사각형(${urCells.join(", ")})에서 기본 쌍 {${focusStr}}이 치명적 패턴을 이루지 않으려면, 초록색 추가 후보 {${extraDigits.join(", ")}} 중 최소 하나가 반드시 참이어야 합니다.`,
+        `이 추가 후보 묶음을 하나의 '가상 칸'으로 보면, 같은 ${hStr}의 노란 보조 칸(${allyCells.join(", ")})과 합쳐 후보가 완전히 잠깁니다.`,
+        `결론: 같은 ${hStr}의 나머지 외부 칸에서 ${elimSummary}${elimObjJosa} 모두 지웁니다.`
+      ]
+    };
+  }
+
+  if (tid === "ur_type4" || tid === "ur_type6" || tid === "hidden_rect") {
+    const greenCands = patternCandMarks.filter(m => m.color === "green");
+    const lockD = greenCands.length ? greenCands[0].d : (puzzle.focusDigits[0] || 1);
+    const hStr = houseStrs.length ? houseStrs.join(", ") : "교차 행·열";
+    return {
+      reason: `2박스 사각형(${patCoords.join(", ")})과 ${hStr}에서 숫자 ${lockD}${iGa(lockD)} 사각형 내부에 강하게 묶여 있어, 대상 모서리에 ${lastRedDigit}${iGa(lastRedDigit)} 들어가는 순간 {${focusStr}} 치명적 패턴이 강제됩니다. 따라서 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `2박스에 걸친 사각형 네 모서리(${patCoords.join(", ")})가 모두 후보 쌍 {${focusStr}}을 포함하고 있습니다.`,
+        `${hStr}을 확인하면 숫자 ${lockD}(초록색)가 사각형 바깥에는 갈 곳이 없어, 반대편 숫자 ${lastRedDigit}(빨간색)를 선택하는 순간 네 모서리가 {${focusStr}} 교대 배치로 고정됩니다.`,
+        `결론: 복수 정답 모순을 막기 위해 ${elimSummary}${elimObjJosa} 제거합니다.`
+      ]
+    };
+  }
+
+  // 14. ALS Family (ALS-XZ, Doubly-Linked ALS-XZ, ALS-XY-Wing, Sue de Coq, APE)
+  if (tid === "als_xz" || tid === "doubly_linked_als_xz") {
+    const alsA = (puzzle.cellMarks || []).filter(m => m.color === "blue").map(m => cellWithSet(m.r, m.c)).join(", ");
+    const alsB = (puzzle.cellMarks || []).filter(m => m.color === "amber").map(m => cellWithSet(m.r, m.c)).join(", ");
+    const rccDigits = [...new Set(patternCandMarks.filter(m => m.color === "amber").map(m => m.d))].sort((a, b) => a - b);
+    const zDigits = [...new Set(patternCandMarks.filter(m => m.color === "green").map(m => m.d))].sort((a, b) => a - b);
+    return {
+      reason: `파란 ALS 묶음(${alsA})과 노란 ALS 묶음(${alsB})이 제한 공통 후보 ${rccDigits.join(", ")}(노란 숫자)로 맞물려 있어 동시에 가져갈 수 없습니다. 그 결과 초록 후보(${zDigits.join(", ")})가 잠기므로 이를 모두 바라보는 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `파란 묶음(${alsA})과 노란 묶음(${alsB})은 각각 '칸 수보다 후보 종류가 딱 1개 더 많은' 거의 잠긴 집합(ALS)입니다.`,
+        `두 묶음의 제한 공통 숫자 ${rccDigits.join(", ")}(노란색)는 서로 같은 영역에서 정면으로 바라보므로 두 묶음이 동시에 가질 수 없습니다.`,
+        `결론: 최소 한쪽(이중 연결이면 양쪽 모두)이 잠긴 집합이 되어 초록색 후보(${zDigits.join(", ")})를 확정시키므로, 이를 모두 바라보는 외부 칸의 ${elimSummary}${elimObjJosa} 지웁니다.`
+      ]
+    };
+  }
+
+  if (tid === "als_xy_wing") {
+    const stem = (puzzle.cellMarks || []).filter(m => m.color === "blue").map(m => cellWithSet(m.r, m.c)).join(", ");
+    const wings = (puzzle.cellMarks || []).filter(m => m.color === "amber").map(m => cellWithSet(m.r, m.c)).join(", ");
+    const zD = (patternCandMarks.find(m => m.color === "green") || {}).d || lastRedDigit;
+    return {
+      reason: `파란 중심 ALS(${stem})가 노란 날개 ALS들(${wings})과 서로 다른 제한 공통 후보로 연결되어 있어, 날개 ALS 중 최소 한 곳에는 반드시 초록 공통 후보 ${zD}${iGa(zD)} 들어갑니다. 따라서 모든 날개의 ${zD}를 바라보는 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `중심 ALS(${stem})는 '칸 수 + 1'개의 후보를 가지므로 연결된 두 제한 숫자를 동시에 잃을 수 없습니다.`,
+        `따라서 두 날개 ALS(${wings}) 중 적어도 한쪽은 연결 숫자를 빼앗기고 잠긴 집합이 되어 초록 후보 ${zD}${eulReul(zD)} 반드시 포함하게 됩니다.`,
+        `결론: 두 날개 ALS에 있는 모든 ${zD} 위치를 동시에 바라보는 ${elimSummary}${elimObjJosa} 지웁니다.`
+      ]
+    };
+  }
+
+  if (tid === "sue_de_coq") {
+    const inter = (puzzle.cellMarks || []).filter(m => m.color === "green").map(m => cellWithSet(m.r, m.c)).join(", ");
+    const lineAls = (puzzle.cellMarks || []).filter(m => m.color === "blue").map(m => cellWithSet(m.r, m.c)).join(", ");
+    const boxAls = (puzzle.cellMarks || []).filter(m => m.color === "amber").map(m => cellWithSet(m.r, m.c)).join(", ");
+    return {
+      reason: `교차 칸(${inter})과 줄 보조 칸(${lineAls}), 박스 보조 칸(${boxAls}) 총 ${patCoords.length}칸에 후보 {${focusStr}} ${patCoords.length}종류가 빈틈없이 잠깁니다. 따라서 같은 줄과 박스의 나머지 칸에서 ${elimSummary}${elimObjJosa} 제거합니다.`,
+      walkthrough: [
+        `${houseStrs.join(" · ")} 교차 구역의 초록 칸(${inter})을 파란 줄 보조 칸(${lineAls}) 및 노란 박스 보조 칸(${boxAls})과 합쳐 봅니다.`,
+        `전체 칸 수(${patCoords.length}칸)와 전체 후보 숫자 종류({${focusStr}})가 정확히 일치하고 파란 후보군과 노란 후보군이 서로 겹치지 않아 완벽한 잠금이 성립합니다.`,
+        `결론: 파란 후보들은 같은 줄 외부에서, 노란 후보들은 같은 박스 외부에서 빠져나가므로 ${elimSummary}${elimObjJosa} 제거합니다.`
+      ]
+    };
+  }
+
+  if (tid === "ape") {
+    const pairCells = (puzzle.cellMarks || []).filter(m => m.color === "blue").map(m => cellWithSet(m.r, m.c)).join(", ");
+    const peerCells = (puzzle.cellMarks || []).filter(m => m.color === "amber").map(m => cellWithSet(m.r, m.c)).join(", ");
+    return {
+      reason: `파란 두 대상 칸(${pairCells})을 동시에 바라보는 주변 노란 2후보 칸들(${peerCells})과 부딪히는 숫자 조합을 모두 배제하면, ${elimSummary}${eunNeun(lastRedDigit)} 짝지을 수 있는 상대 숫자가 하나도 남지 않아 제거됩니다.`,
+      walkthrough: [
+        `파란 두 칸(${pairCells})과, 이 두 칸을 모두 바라보는 노란 2후보 칸들(${peerCells})의 후보 쌍을 대조합니다.`,
+        `만약 ${elimSummary}${elimObjJosa} 참이라고 가정하면, 다른 파란 칸에 어떤 후보를 넣어도 노란 2후보 칸 중 한 곳의 두 숫자를 모두 고갈시켜 빈 칸 모순이 생깁니다.`,
+        `결론: 어떤 숫자와도 양립할 수 없는 ${elimSummary}${elimObjJosa} 제거합니다.`
+      ]
+    };
+  }
+
+  // Fallback
   const wherePart = houseStrs.length > 0 ? `${houseStrs.join(", ")}에서 ` : "";
   const cellPart = patCoords.length > 0 ? `${cellList(patCoords, 8)} 칸이 ` : "";
   const digitPart = focusStr ? `숫자 ${focusStr}의 ` : "";
-  const reason = `${wherePart}${cellPart}${digitPart}[${tech.name}] 패턴을 이룹니다. ${tech.summary} 따라서 ${elimSummary}${elimObjJosa} 제거합니다.`;
-
+  const reason = `${wherePart}${cellPart}${digitPart}[${tech.name}] 패턴을 이루어 ${elimSummary}${elimObjJosa} 제거합니다.`;
   const walkthrough = [
-    patCoords.length > 0
-      ? `표시된 패턴 칸(${cellList(patCoords, 6)})의 후보 구성을 확인합니다.`
-      : `표시된 영역(${houseStrs.join(", ")})의 후보 분포를 확인합니다.`,
-    tech.summary,
-    `이 조건 때문에 패턴 바깥(또는 대상 칸)에 있는 ${elimSummary}에는 해당 숫자가 들어갈 수 없어 제거합니다.`
+    `패턴 칸(${cellList(patCoords, 6)})의 후보 구성을 확인합니다.`,
+    `해당 논리 조건에 의해 패턴 외부(또는 대상 칸)의 ${elimSummary}에는 숫자가 들어갈 수 없어 제거합니다.`
   ];
   return { reason, walkthrough };
 }
@@ -2592,16 +3734,17 @@ function renderBoard({
   gridEl.appendChild(frag);
 
   // 5. Render SVG Chain Links & Grouped Node Capsules
+  const pfx = svgEl.id || "board-svg";
   svgEl.setAttribute("viewBox", "0 0 900 900");
   svgEl.innerHTML = `
     <defs>
-      <marker id="arrow-strong" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <marker id="${pfx}-arrow-strong" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
         <path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--link-strong)"></path>
       </marker>
-      <marker id="arrow-weak" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <marker id="${pfx}-arrow-weak" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
         <path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--link-weak)"></path>
       </marker>
-      <marker id="arrow-user" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <marker id="${pfx}-arrow-user" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
         <path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--link-user)"></path>
       </marker>
     </defs>
@@ -2685,7 +3828,7 @@ function renderBoard({
     if (!strong) path.setAttribute("stroke-dasharray", "10 7");
     path.setAttribute(
       "marker-end",
-      isUser ? "url(#arrow-user)" : strong ? "url(#arrow-strong)" : "url(#arrow-weak)"
+      isUser ? `url(#${pfx}-arrow-user)` : strong ? `url(#${pfx}-arrow-strong)` : `url(#${pfx}-arrow-weak)`
     );
     svgEl.appendChild(path);
   };
@@ -2717,7 +3860,7 @@ const VALID_MODES = new Set(["one", "cat", "mid", "adv", "all"]);
 function loadStore() {
   const base = {
     stats: { solved: 0, streak: 0, best: 0, finished: 0, clean: 0, perTech: {} },
-    prefs: { mode: "one", techId: "x_wing", blind: false, view: "list", theme: "" }
+    prefs: { mode: "one", techId: "box_line", blind: false, preguide: true, view: "list", theme: "" }
   };
   try {
     const raw = localStorage.getItem(STORE_KEY);
@@ -2728,6 +3871,7 @@ function loadStore() {
         prefs: { ...base.prefs, ...(s.prefs || {}) }
       };
       if (!VALID_MODES.has(merged.prefs.mode)) merged.prefs.mode = "one";
+      if (typeof merged.prefs.preguide !== "boolean") merged.prefs.preguide = true;
       return merged;
     }
     const legacy = JSON.parse(localStorage.getItem(LEGACY_STATS_KEY) || "null");
@@ -2754,20 +3898,34 @@ function saveStore() {
 // State
 // ------------------------------------------------------------
 const CAT_MAP = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+const TECH_INDEX_MAP = Object.fromEntries(TECHNIQUES.map((t, idx) => [t.id, idx]));
 const MID_LEVELS = new Set(["초급", "중급"]);
+const EMPTY_USER_STATE = { cells: new Map(), cands: new Map(), links: [], drawAnchor: null };
 
 const state = {
-  page: "play", // "play" | "gallery"
+  page: "learn", // "learn" (front pre-practice guide) | "play" | "gallery"
   mode: store.prefs.mode, // "one" | "cat" | "mid" | "adv" | "all"
-  techId: TECH_MAP[store.prefs.techId] ? store.prefs.techId : "x_wing",
+  techId: TECH_MAP[store.prefs.techId] ? store.prefs.techId : "box_line",
   blind: !!store.prefs.blind,
+  preguide: store.prefs.preguide !== false,
   view: store.prefs.view === "grid" ? "grid" : "list",
   search: "",
   sheetOpen: false,
 
+  // Pre-practice Learn / Model Example state
+  learnExIdx: 0, // 0 or 1
+  learnStage: 3, // 0: raw board, 2: pattern area, 3: full model answer
+  learnFilterMask: 0,
+  learnBivalue: false,
+  learnSelectedCell: null,
+  learnActiveElim: null,
+
+  // Gallery state
   galleryCat: "all",
   gallerySearch: "",
 
+  // Practice game state
+  hasStartedPlay: false,
   seqByTech: {},
   counter: 0,
   cur: null,
@@ -2790,7 +3948,7 @@ const state = {
 const $ = id => document.getElementById(id);
 const els = {
   topTabs: $("top-tabs"),
-  playPage: $("play-page"),
+  workspaceShell: $("workspace-shell"),
   galleryPage: $("gallery-page"),
 
   statSolved: $("stat-solved"),
@@ -2801,16 +3959,62 @@ const els = {
   iconSun: $("theme-icon-sun"),
   helpBtn: $("help-btn"),
 
+  // Shared Picker
   picker: $("picker"),
   pickerClose: $("picker-close"),
-  pickerOpen: $("picker-open"),
-  mobileGuideBtn: $("mobile-guide-btn"),
+  pickerLearnNote: $("picker-learn-note"),
+  pickerPlayControls: $("picker-play-controls"),
   scrim: $("sheet-scrim"),
   modeSeg: $("mode-seg"),
   viewSeg: $("view-seg"),
   blindToggle: $("blind-toggle"),
+  preguideToggle: $("preguide-toggle"),
   search: $("tech-search"),
   pickerList: $("picker-list"),
+
+  // Learn Stage (Pre-Practice Model Example, Answer & Tips)
+  learnStage: $("learn-stage"),
+  learnPanel: $("learn-panel"),
+  learnPickerOpen: $("learn-picker-open"),
+  learnSwitchName: $("learn-switch-name"),
+  learnSwitchSub: $("learn-switch-sub"),
+  learnMobileStart: $("learn-mobile-start"),
+  learnStageSeg: $("learn-stage-seg"),
+  learnExSeg: $("learn-ex-seg"),
+  learnGrid: $("learn-grid"),
+  learnSvg: $("learn-svg"),
+  learnLegend: $("learn-legend"),
+  learnFocusBtn: $("learn-focus-btn"),
+  learnBivalueBtn: $("learn-bivalue-btn"),
+  learnClearBtn: $("learn-clear-btn"),
+  learnNumpad: $("learn-numpad"),
+
+  learnBadges: $("learn-badges"),
+  prevTechBtn: $("btn-prev-tech"),
+  nextTechBtn: $("btn-next-tech"),
+  learnTechIdx: $("learn-tech-idx"),
+  learnTitle: $("learn-title"),
+  learnEn: $("learn-en"),
+  startPlayBtn: $("btn-start-play"),
+  learnSummary: $("learn-summary"),
+  learnSteps: $("learn-steps"),
+  learnAnswerTitle: $("learn-answer-title"),
+  learnElims: $("learn-elims"),
+  learnAnswerBody: $("learn-answer-body"),
+  learnWalkthrough: $("learn-walkthrough"),
+  learnToolBadge: $("learn-tool-badge"),
+  learnTips: $("learn-tips"),
+  learnPitfall: $("learn-pitfall"),
+  startPlayBottomBtn: $("btn-start-play-bottom"),
+  startCatBtn: $("btn-start-cat"),
+
+  // Practice Stage
+  playStage: $("play-stage"),
+  playPanel: $("play-panel"),
+  playToolbox: $("play-toolbox"),
+  pickerOpen: $("picker-open"),
+  mobileExampleBtn: $("mobile-example-btn"),
+  mobileGuideBtn: $("mobile-guide-btn"),
   switchName: $("switch-name"),
   switchSub: $("switch-sub"),
 
@@ -2820,6 +4024,7 @@ const els = {
   numpad: $("digit-numpad"),
 
   panelTech: $("panel-tech"),
+  panelExampleBtn: $("panel-example-btn"),
   panelGuideBtn: $("panel-guide-btn"),
   panelSeq: $("panel-seq"),
   panelTask: $("panel-task"),
@@ -2841,16 +4046,21 @@ const els = {
   multiBtn: $("toggle-multi"),
   palette: $("tool-palette"),
 
+  // Gallery
   gallerySearch: $("gallery-search"),
   galleryCats: $("gallery-cats"),
   gallerySections: $("gallery-sections"),
 
+  // Dialogs
   helpDialog: $("help-dialog"),
   guideDialog: $("guide-dialog"),
   guideTitle: $("guide-title"),
   guideSub: $("guide-sub"),
   guideSummary: $("guide-summary"),
-  guideSteps: $("guide-steps")
+  guideSteps: $("guide-steps"),
+  guideTips: $("guide-tips"),
+  guidePitfall: $("guide-pitfall"),
+  guideToLearnBtn: $("guide-to-learn-btn")
 };
 
 // ------------------------------------------------------------
@@ -2904,7 +4114,7 @@ const coord = (r, c) => `R${r + 1}C${c + 1}`;
 
 function nameHidden() {
   const c = state.cur;
-  return state.blind && c && !c.revealed && c.quizPick === null;
+  return state.page === "play" && state.blind && c && !c.revealed && c.quizPick === null;
 }
 
 function poolForMode() {
@@ -2958,6 +4168,13 @@ function clearHighlights() {
   state.selectedCell = null;
 }
 
+function resetLearnHighlights() {
+  state.learnFilterMask = 0;
+  state.learnBivalue = false;
+  state.learnSelectedCell = null;
+  state.learnActiveElim = null;
+}
+
 function resetUserMarks() {
   state.userState.cells.clear();
   state.userState.cands.clear();
@@ -2965,37 +4182,109 @@ function resetUserMarks() {
   state.userState.drawAnchor = null;
 }
 
+function getLearnExamplePuzzle() {
+  const list = PUZZLES_DB[state.techId] || [];
+  const raw = list[state.learnExIdx % list.length];
+  return transformPuzzle(raw, true);
+}
+
+function canResumeSameTechPlay() {
+  return (
+    state.hasStartedPlay &&
+    state.cur &&
+    !state.cur.finished &&
+    state.mode === "one" &&
+    !state.blind &&
+    state.cur.techId === state.techId
+  );
+}
+
 // ------------------------------------------------------------
-// Navigation: Play <-> Full 44 Gallery
+// Navigation: Learn (Front) <-> Play <-> Full 44 Gallery
 // ------------------------------------------------------------
 function setPage(page, pushHash = true) {
-  state.page = page === "gallery" ? "gallery" : "play";
+  state.page = page === "gallery" ? "gallery" : page === "play" ? "play" : "learn";
+  state.sheetOpen = false;
+
   for (const btn of els.topTabs.querySelectorAll(".top-tab")) {
     if (btn.dataset.page === state.page) btn.setAttribute("aria-current", "page");
     else btn.removeAttribute("aria-current");
   }
-  els.playPage.hidden = state.page !== "play";
-  els.galleryPage.hidden = state.page !== "gallery";
 
-  if (state.page === "gallery") {
+  const isGallery = state.page === "gallery";
+  const isLearn = state.page === "learn";
+  const isPlay = state.page === "play";
+
+  els.workspaceShell.hidden = isGallery;
+  els.galleryPage.hidden = !isGallery;
+  els.workspaceShell.classList.toggle("mode-learn", isLearn);
+
+  els.learnStage.hidden = !isLearn;
+  els.learnPanel.hidden = !isLearn;
+
+  els.playStage.hidden = !isPlay;
+  els.playPanel.hidden = !isPlay;
+  els.playToolbox.hidden = !isPlay;
+
+  els.pickerLearnNote.hidden = !isLearn;
+  els.pickerPlayControls.hidden = !isPlay;
+
+  if (isGallery) {
     if (pushHash) history.replaceState(null, "", "#gallery");
     renderStats();
     renderGalleryPage();
     window.scrollTo(0, 0);
+  } else if (isLearn) {
+    if (pushHash) history.replaceState(null, "", `#learn:${state.techId}`);
+    renderLearnPage();
   } else {
+    if (!state.cur) {
+      newSession(state.mode === "one" ? state.techId : null);
+    }
+    state.hasStartedPlay = true;
     if (pushHash) {
       if (state.mode === "one" && !state.blind && state.cur) {
-        history.replaceState(null, "", `#${state.cur.techId}`);
-      } else if (location.hash === "#gallery") {
-        history.replaceState(null, "", location.pathname + location.search);
+        history.replaceState(null, "", `#play:${state.cur.techId}`);
+      } else {
+        history.replaceState(null, "", "#play");
       }
     }
     render();
   }
 }
 
+function openLearnForTech(techId, scrollTop = true) {
+  if (!TECH_MAP[techId]) return;
+  state.techId = techId;
+  store.prefs.techId = techId;
+  saveStore();
+  state.learnExIdx = 0;
+  state.learnStage = 3;
+  resetLearnHighlights();
+  setPage("learn");
+  if (scrollTop) window.scrollTo(0, 0);
+}
+
+function startPracticeFromLearn(mode = "one") {
+  if (mode === "one" && canResumeSameTechPlay()) {
+    setPage("play");
+    window.scrollTo(0, 0);
+    return;
+  }
+  state.blind = false;
+  store.prefs.blind = false;
+  state.mode = mode;
+  store.prefs.mode = mode;
+  store.prefs.techId = state.techId;
+  saveStore();
+  state.hasStartedPlay = true;
+  newSession(mode === "one" ? state.techId : null);
+  setPage("play");
+  window.scrollTo(0, 0);
+}
+
 // ------------------------------------------------------------
-// Puzzle sessions
+// Puzzle sessions (Practice Game)
 // ------------------------------------------------------------
 function newSession(forcedTechId = null) {
   const pool = poolForMode();
@@ -3017,7 +4306,9 @@ function newSession(forcedTechId = null) {
       state.seqByTech[techId] = store.stats.perTech[techId] || 0;
     }
     const seq = state.seqByTech[techId]++;
-    puzzle = transformPuzzle(list[seq % list.length], seq < list.length);
+    // Offset by +2 so Practice Problems #1 & #2 never duplicate Model Examples #1 & #2 (list[0], list[1])
+    const baseIdx = (seq + 2) % list.length;
+    puzzle = transformPuzzle(list[baseIdx], seq < 2);
   } else {
     puzzle = transformPuzzle(list[rand(list.length)], false);
   }
@@ -3047,9 +4338,9 @@ function newSession(forcedTechId = null) {
 
   if (state.page === "play") {
     if (state.mode === "one" && !state.blind) {
-      history.replaceState(null, "", `#${techId}`);
-    } else if (location.hash && location.hash !== "#gallery") {
-      history.replaceState(null, "", location.pathname + location.search);
+      history.replaceState(null, "", `#play:${techId}`);
+    } else {
+      history.replaceState(null, "", "#play");
     }
     render();
   }
@@ -3117,7 +4408,53 @@ function tryEliminate(r, c, d) {
 }
 
 // ------------------------------------------------------------
-// Rendering — Practice Page
+// Shared Legend Builder
+// ------------------------------------------------------------
+function populateLegend(ulEl, puzzle, stage) {
+  if (stage < 2) {
+    ulEl.hidden = true;
+    ulEl.innerHTML = "";
+    return;
+  }
+
+  const items = [];
+  if (stage >= 3) {
+    const cols = new Set((puzzle.candMarks || []).map(m => m.color));
+    if (cols.has("green")) items.push({ dot: "var(--mark-green)", label: "패턴 후보" });
+    if (cols.has("blue")) items.push({ dot: "var(--mark-blue)", label: "보조 · 피벗" });
+    if (cols.has("amber")) items.push({ dot: "var(--mark-amber)", label: "핀 · 연결" });
+    if (cols.has("red")) items.push({ dot: "var(--mark-red)", label: "지울 후보 (정답)" });
+    const links = puzzle.links || [];
+    if (links.some(l => l.strong)) items.push({ line: "solid", label: "강한 링크" });
+    if (links.some(l => !l.strong)) items.push({ line: "dashed", label: "약한 링크" });
+  } else {
+    const cellCols = new Set((puzzle.cellMarks || []).map(m => m.color));
+    if (cellCols.size > 0 || (puzzle.houses && puzzle.houses.length > 0)) {
+      items.push({ dot: "var(--mark-green)", label: "패턴 영역 · 핵심 칸" });
+    }
+  }
+
+  if (items.length === 0) {
+    ulEl.hidden = true;
+    ulEl.innerHTML = "";
+    return;
+  }
+
+  ulEl.hidden = false;
+  ulEl.innerHTML = "";
+  for (const it of items) {
+    const li = document.createElement("li");
+    const icon = document.createElement("i");
+    if (it.line === "solid") icon.className = "line";
+    else if (it.line === "dashed") icon.className = "line dashed";
+    else icon.style.background = it.dot;
+    li.append(icon, document.createTextNode(it.label));
+    ulEl.appendChild(li);
+  }
+}
+
+// ------------------------------------------------------------
+// Rendering — Shared Stats & Picker
 // ------------------------------------------------------------
 function renderStats() {
   const s = store.stats;
@@ -3128,7 +4465,7 @@ function renderStats() {
 
 function renderSeg(segEl, attr, value) {
   for (const b of segEl.querySelectorAll("button")) {
-    b.setAttribute("aria-checked", b.dataset[attr] === value ? "true" : "false");
+    b.setAttribute("aria-checked", b.dataset[attr] === String(value) ? "true" : "false");
   }
 }
 
@@ -3136,13 +4473,17 @@ function renderPicker() {
   renderSeg(els.modeSeg, "mode", state.mode);
   renderSeg(els.viewSeg, "view", state.view);
   els.blindToggle.checked = state.blind;
+  els.preguideToggle.checked = state.preguide;
   els.picker.classList.toggle("open", state.sheetOpen);
   els.scrim.hidden = !state.sheetOpen;
 
+  const isLearn = state.page === "learn";
   const q = state.search.trim().toLowerCase();
   const pool = new Set(poolForMode());
   const hideActive = nameHidden();
   els.pickerList.innerHTML = "";
+
+  let activeEl = null;
 
   for (const cat of CATEGORIES) {
     const techs = TECHNIQUES.filter(t =>
@@ -3163,7 +4504,11 @@ function renderPicker() {
         const card = document.createElement("button");
         card.type = "button";
         card.className = "thumb-card";
-        if (!hideActive && state.mode === "one" && t.id === state.techId) card.classList.add("active");
+        const isActive = (isLearn || (!hideActive && state.mode === "one")) && t.id === state.techId;
+        if (isActive) {
+          card.classList.add("active");
+          activeEl = card;
+        }
         card.title = t.name;
         const cv = document.createElement("canvas");
         const label = document.createElement("span");
@@ -3180,8 +4525,12 @@ function renderPicker() {
         const row = document.createElement("button");
         row.type = "button";
         row.className = "tech-row";
-        if (!hideActive && state.mode === "one" && t.id === state.techId) row.classList.add("active");
-        if (state.mode !== "one" && pool.has(t.id)) row.classList.add("in-pool");
+        const isActive = (isLearn || (!hideActive && state.mode === "one")) && t.id === state.techId;
+        if (isActive) {
+          row.classList.add("active");
+          activeEl = row;
+        }
+        if (!isLearn && state.mode !== "one" && pool.has(t.id)) row.classList.add("in-pool");
         const n = store.stats.perTech[t.id] || 0;
         row.innerHTML = `<span>${t.name}</span><span class="count">${n > 0 ? n : ""}</span>`;
         row.addEventListener("click", () => pickTechnique(t.id));
@@ -3191,54 +4540,203 @@ function renderPicker() {
   }
   if (!els.pickerList.children.length) {
     els.pickerList.innerHTML = `<p class="cat-head">검색 결과 없음</p>`;
+  } else if (activeEl && !state.search) {
+    requestAnimationFrame(() => {
+      activeEl.scrollIntoView({ block: "nearest" });
+    });
   }
 }
 
-function renderBoardLegend() {
-  const c = state.cur;
-  const stage = c.finished ? 3 : c.hintLevel;
-  if (stage < 2) {
-    els.boardLegend.hidden = true;
-    els.boardLegend.innerHTML = "";
-    return;
+// ------------------------------------------------------------
+// Rendering — Pre-Practice Learn Page (Model Example, Answer & Tips)
+// ------------------------------------------------------------
+function renderLearnPage() {
+  renderStats();
+  if (state.page !== "learn") return;
+
+  renderPicker();
+
+  const tech = TECH_MAP[state.techId];
+  const cat = CAT_MAP[tech.category];
+  const idx = TECH_INDEX_MAP[tech.id];
+  const solvedCount = store.stats.perTech[tech.id] || 0;
+  const puzzle = getLearnExamplePuzzle();
+  const guide = generateDynamicGuide(puzzle);
+  const resumeMode = canResumeSameTechPlay();
+
+  // Mobile switcher
+  els.learnSwitchName.textContent = tech.name;
+  els.learnSwitchSub.textContent = `${cat.title} · ${tech.level}`;
+  els.learnMobileStart.textContent = resumeMode ? "연습 이어하기 →" : "연습 시작 →";
+
+  // Example stage & number controls
+  renderSeg(els.learnStageSeg, "stage", state.learnStage);
+  renderSeg(els.learnExSeg, "ex", state.learnExIdx);
+
+  // Render interactive 9x9 Model Example Board
+  renderBoard({
+    gridEl: els.learnGrid,
+    svgEl: els.learnSvg,
+    puzzle,
+    revealStage: state.learnStage,
+    filterMask: state.learnFilterMask,
+    selectedCell: state.learnSelectedCell,
+    highlightBivalue: state.learnBivalue,
+    userState: EMPTY_USER_STATE,
+    found: null,
+    wrongKey: null,
+    onCellTap: handleLearnCellTap,
+    onCandTap: handleLearnCandTap
+  });
+
+  populateLegend(els.learnLegend, puzzle, state.learnStage);
+
+  // Explore bar (focus digits + bivalue + mini 1..9 buttons)
+  const focusMask = (puzzle.focusDigits || []).reduce((m, d) => m | (1 << (d - 1)), 0);
+  els.learnFocusBtn.hidden = focusMask === 0;
+  els.learnFocusBtn.classList.toggle("active", focusMask !== 0 && state.learnFilterMask === focusMask);
+  els.learnBivalueBtn.classList.toggle("active", state.learnBivalue);
+  els.learnClearBtn.hidden = !(state.learnFilterMask !== 0 || state.learnBivalue || state.learnSelectedCell);
+
+  els.learnNumpad.innerHTML = "";
+  for (let d = 1; d <= 9; d++) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "mini-num";
+    const on = (state.learnFilterMask & (1 << (d - 1))) !== 0;
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.textContent = String(d);
+    b.addEventListener("click", e => {
+      const bit = 1 << (d - 1);
+      state.learnActiveElim = null;
+      state.learnFilterMask = e.shiftKey
+        ? state.learnFilterMask ^ bit
+        : state.learnFilterMask === bit ? 0 : bit;
+      renderLearnPage();
+    });
+    els.learnNumpad.appendChild(b);
   }
 
-  const p = c.puzzle;
-  const items = [];
-  if (stage >= 3) {
-    const cols = new Set((p.candMarks || []).map(m => m.color));
-    if (cols.has("green")) items.push({ dot: "var(--mark-green)", label: "패턴 후보" });
-    if (cols.has("blue")) items.push({ dot: "var(--mark-blue)", label: "보조 · 피벗" });
-    if (cols.has("amber")) items.push({ dot: "var(--mark-amber)", label: "핀 · 연결" });
-    if (cols.has("red")) items.push({ dot: "var(--mark-red)", label: "지울 후보" });
-    const links = p.links || [];
-    if (links.some(l => l.strong)) items.push({ line: "solid", label: "강한 링크" });
-    if (links.some(l => !l.strong)) items.push({ line: "dashed", label: "약한 링크" });
-  } else {
-    const cellCols = new Set((p.cellMarks || []).map(m => m.color));
-    if (cellCols.size > 0 || (p.houses && p.houses.length > 0)) {
-      items.push({ dot: "var(--mark-green)", label: "패턴 영역 표시됨" });
-    }
+  // Right Panel Header & Badges
+  els.learnBadges.innerHTML = "";
+  const catBadge = document.createElement("span");
+  catBadge.className = "meta-badge";
+  catBadge.textContent = cat.title;
+  const lvlBadge = document.createElement("span");
+  lvlBadge.className = "meta-badge level";
+  lvlBadge.textContent = tech.level;
+  els.learnBadges.append(catBadge, lvlBadge);
+
+  if (solvedCount > 0) {
+    const doneBadge = document.createElement("span");
+    doneBadge.className = "meta-badge solved";
+    doneBadge.textContent = `${solvedCount}회 해결`;
+    els.learnBadges.appendChild(doneBadge);
   }
 
-  if (items.length === 0) {
-    els.boardLegend.hidden = true;
-    return;
-  }
+  els.learnTechIdx.textContent = `${idx + 1} / ${TECHNIQUES.length}`;
+  els.learnTitle.textContent = tech.name;
+  els.learnEn.textContent = tech.en;
 
-  els.boardLegend.hidden = false;
-  els.boardLegend.innerHTML = "";
-  for (const it of items) {
+  const ctaLabel = resumeMode
+    ? `진행 중인 연습 이어하기 (${tech.name}) →`
+    : `${tech.name} 연습게임 시작하기 →`;
+  els.startPlayBtn.textContent = resumeMode ? "연습 이어하기 →" : "연습게임 시작 →";
+  els.startPlayBottomBtn.textContent = ctaLabel;
+  els.startCatBtn.textContent = `${cat.title} 분류 섞어 연습`;
+
+  // Card 1: Principle & Spotting Steps
+  els.learnSummary.textContent = tech.summary;
+  els.learnSteps.innerHTML = "";
+  for (const s of tech.steps) {
     const li = document.createElement("li");
-    const icon = document.createElement("i");
-    if (it.line === "solid") icon.className = "line";
-    else if (it.line === "dashed") icon.className = "line dashed";
-    else icon.style.background = it.dot;
-    li.append(icon, document.createTextNode(it.label));
-    els.boardLegend.appendChild(li);
+    li.textContent = s;
+    els.learnSteps.appendChild(li);
   }
+
+  // Card 2: Model Answer for Current Example
+  els.learnAnswerTitle.textContent = `모범답안 · 예시 ${state.learnExIdx + 1}`;
+  els.learnElims.innerHTML = "";
+  for (const m of guide.elimList) {
+    const key = `${m.r},${m.c},${m.d}`;
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = `elim-badge${state.learnActiveElim === key ? " active" : ""}`;
+    chip.textContent = `${m.coord} −${m.d}`;
+    chip.title = `${m.coord} 칸의 후보 ${m.d} 위치 강조`;
+    chip.addEventListener("click", () => {
+      if (state.learnActiveElim === key) {
+        state.learnActiveElim = null;
+        state.learnSelectedCell = null;
+        state.learnFilterMask = 0;
+      } else {
+        state.learnActiveElim = key;
+        state.learnSelectedCell = { r: m.r, c: m.c };
+        state.learnFilterMask = 1 << (m.d - 1);
+        if (state.learnStage === 0) state.learnStage = 3;
+      }
+      renderLearnPage();
+    });
+    els.learnElims.appendChild(chip);
+  }
+
+  els.learnAnswerBody.textContent = guide.explanation;
+  els.learnWalkthrough.innerHTML = "";
+  for (const stepText of guide.walkthrough || []) {
+    const li = document.createElement("li");
+    li.textContent = stepText;
+    els.learnWalkthrough.appendChild(li);
+  }
+
+  // Card 3: Pro Tips & Common Pitfall
+  els.learnToolBadge.textContent = tech.tool ? `추천 도구 · ${tech.tool}` : "";
+  els.learnToolBadge.hidden = !tech.tool;
+
+  els.learnTips.innerHTML = "";
+  for (const tip of tech.tips || []) {
+    const li = document.createElement("li");
+    li.textContent = tip;
+    els.learnTips.appendChild(li);
+  }
+  els.learnPitfall.textContent = tech.pitfall || "";
 }
 
+function handleLearnCellTap(r, c, val) {
+  state.learnActiveElim = null;
+  const same = state.learnSelectedCell && state.learnSelectedCell.r === r && state.learnSelectedCell.c === c;
+  if (val > 0) {
+    const bit = 1 << (val - 1);
+    if (same && state.learnFilterMask === bit) {
+      state.learnSelectedCell = null;
+      state.learnFilterMask = 0;
+    } else {
+      state.learnSelectedCell = { r, c };
+      state.learnFilterMask = bit;
+    }
+  } else {
+    state.learnSelectedCell = same ? null : { r, c };
+  }
+  renderLearnPage();
+}
+
+function handleLearnCandTap(r, c, d) {
+  state.learnActiveElim = null;
+  const bit = 1 << (d - 1);
+  const same = state.learnSelectedCell && state.learnSelectedCell.r === r && state.learnSelectedCell.c === c;
+  state.learnSelectedCell = { r, c };
+  state.learnFilterMask = same && state.learnFilterMask === bit ? 0 : bit;
+  renderLearnPage();
+}
+
+function stepLearnTech(delta) {
+  const curIdx = TECH_INDEX_MAP[state.techId] ?? 0;
+  const nextIdx = (curIdx + delta + TECHNIQUES.length) % TECHNIQUES.length;
+  openLearnForTech(TECHNIQUES[nextIdx].id, false);
+}
+
+// ------------------------------------------------------------
+// Rendering — Practice Game Page
+// ------------------------------------------------------------
 function renderNumpad() {
   const p = state.cur.puzzle;
   const placed = new Array(10).fill(0);
@@ -3377,7 +4875,9 @@ function renderPanel() {
 
   els.panelTech.textContent = hidden ? "블라인드 문제" : tech.name;
   els.panelTech.classList.toggle("blind", hidden);
+  els.panelExampleBtn.hidden = hidden;
   els.panelGuideBtn.hidden = hidden;
+  els.mobileExampleBtn.hidden = hidden;
   els.mobileGuideBtn.hidden = hidden;
 
   els.panelSeq.textContent = `${!hidden && CAT_MAP[tech.category] ? CAT_MAP[tech.category].title + " · " : ""}문제 ${state.counter}`;
@@ -3399,7 +4899,7 @@ function renderPanel() {
   els.panelStatus.textContent = status.text;
   els.panelStatus.className = `panel-status${status.tone ? " " + status.tone : ""}`;
 
-  // Blind quiz (remains visible even if eliminations are found first!)
+  // Blind quiz
   if (state.blind && c.quizOptions) {
     els.quiz.hidden = false;
     els.quizOptions.innerHTML = "";
@@ -3465,13 +4965,13 @@ function renderPanel() {
 }
 
 function render() {
-  if (!state.cur) return;
-  const c = state.cur;
   renderStats();
-  if (state.page !== "play") return;
+  if (state.page === "learn") return renderLearnPage();
+  if (state.page !== "play" || !state.cur) return;
 
+  const c = state.cur;
   renderPicker();
-  renderBoardLegend();
+  populateLegend(els.boardLegend, c.puzzle, c.finished ? 3 : c.hintLevel);
   renderNumpad();
   renderTools();
   renderPanel();
@@ -3496,7 +4996,6 @@ function render() {
 // Rendering — Full 44-Technique Gallery Page
 // ------------------------------------------------------------
 function renderGalleryPage() {
-  // Category chips
   els.galleryCats.innerHTML = "";
   const makeChip = (id, label) => {
     const b = document.createElement("button");
@@ -3515,7 +5014,6 @@ function renderGalleryPage() {
     els.galleryCats.appendChild(makeChip(cat.id, `${cat.title} ${cnt}`));
   }
 
-  // Sections & visual preview cards
   els.gallerySections.innerHTML = "";
   const q = state.gallerySearch.trim().toLowerCase();
 
@@ -3537,9 +5035,12 @@ function renderGalleryPage() {
     grid.className = "gal-grid";
 
     for (const tech of techs) {
-      const card = document.createElement("button");
-      card.type = "button";
+      const card = document.createElement("article");
       card.className = "gal-card";
+      card.tabIndex = 0;
+      card.setAttribute("role", "button");
+      card.setAttribute("aria-label", `${tech.name} 모범예시 및 팁 보기`);
+      card.style.cursor = "pointer";
 
       const thumb = document.createElement("div");
       thumb.className = "gal-card-thumb";
@@ -3556,11 +5057,19 @@ function renderGalleryPage() {
       const meta = document.createElement("span");
       meta.className = `gal-card-meta${solvedCount > 0 ? " done" : ""}`;
       meta.textContent = solvedCount > 0 ? `${solvedCount}회` : tech.level;
-
       body.append(name, meta);
-      card.append(thumb, body);
 
-      card.addEventListener("click", () => {
+      const actions = document.createElement("div");
+      actions.className = "gal-card-actions";
+      const learnSpan = document.createElement("span");
+      learnSpan.className = "gal-hint-link";
+      learnSpan.textContent = "예시 · 팁 보기";
+      const quickPlay = document.createElement("button");
+      quickPlay.type = "button";
+      quickPlay.className = "gal-play-btn";
+      quickPlay.textContent = "바로 연습 →";
+      quickPlay.addEventListener("click", ev => {
+        ev.stopPropagation();
         state.blind = false;
         store.prefs.blind = false;
         state.mode = "one";
@@ -3568,8 +5077,22 @@ function renderGalleryPage() {
         store.prefs.mode = "one";
         store.prefs.techId = tech.id;
         saveStore();
+        state.hasStartedPlay = true;
         newSession(tech.id);
         setPage("play");
+        window.scrollTo(0, 0);
+      });
+      actions.append(learnSpan, quickPlay);
+
+      card.append(thumb, body, actions);
+
+      const goLearn = () => openLearnForTech(tech.id, true);
+      card.addEventListener("click", goLearn);
+      card.addEventListener("keydown", ev => {
+        if (ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault();
+          goLearn();
+        }
       });
 
       grid.appendChild(card);
@@ -3587,7 +5110,7 @@ function renderGalleryPage() {
 }
 
 // ------------------------------------------------------------
-// Interactions
+// Practice Game Interactions
 // ------------------------------------------------------------
 function toggleDigit(d, multi = false) {
   const bit = 1 << (d - 1);
@@ -3681,16 +5204,31 @@ function pickQuiz(id) {
 }
 
 function pickTechnique(id) {
+  const changed = state.techId !== id;
   state.techId = id;
+  store.prefs.techId = id;
+  state.sheetOpen = false;
+
+  if (state.page === "learn") {
+    saveStore();
+    openLearnForTech(id, false);
+    return;
+  }
+
   state.mode = "one";
   if (state.blind) {
     state.blind = false;
     store.prefs.blind = false;
   }
-  store.prefs.techId = id;
   store.prefs.mode = "one";
   saveStore();
-  state.sheetOpen = false;
+
+  // If pre-practice guide toggle is enabled and switching to a new technique, show its Model Example & Tips first
+  if (state.preguide && changed) {
+    openLearnForTech(id, true);
+    return;
+  }
+
   newSession(id);
 }
 
@@ -3713,8 +5251,13 @@ function revealAnswer() {
   render();
 }
 
+function openExampleFromPlay() {
+  if (nameHidden() || !state.cur) return;
+  openLearnForTech(state.cur.techId, true);
+}
+
 function openGuide() {
-  if (nameHidden()) return;
+  if (nameHidden() || !state.cur) return;
   const tech = TECH_MAP[state.cur.techId];
   els.guideTitle.textContent = tech.name;
   els.guideSub.textContent = `${tech.en} · ${tech.level}`;
@@ -3725,6 +5268,13 @@ function openGuide() {
     li.textContent = s;
     els.guideSteps.appendChild(li);
   }
+  els.guideTips.innerHTML = "";
+  for (const tip of tech.tips || []) {
+    const li = document.createElement("li");
+    li.textContent = tip;
+    els.guideTips.appendChild(li);
+  }
+  els.guidePitfall.textContent = tech.pitfall || "";
   els.guideDialog.showModal();
 }
 
@@ -3734,6 +5284,9 @@ function openGuide() {
 els.topTabs.addEventListener("click", e => {
   const b = e.target.closest("button[data-page]");
   if (!b || b.dataset.page === state.page) return;
+  if (b.dataset.page === "learn" && state.cur && !nameHidden()) {
+    state.techId = state.cur.techId;
+  }
   setPage(b.dataset.page);
 });
 
@@ -3746,6 +5299,50 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () 
   }
 });
 
+// Learn Stage events
+els.learnStageSeg.addEventListener("click", e => {
+  const b = e.target.closest("button[data-stage]");
+  if (!b) return;
+  state.learnStage = Number(b.dataset.stage);
+  renderLearnPage();
+});
+
+els.learnExSeg.addEventListener("click", e => {
+  const b = e.target.closest("button[data-ex]");
+  if (!b) return;
+  state.learnExIdx = Number(b.dataset.ex);
+  resetLearnHighlights();
+  renderLearnPage();
+});
+
+els.learnFocusBtn.addEventListener("click", () => {
+  const puzzle = getLearnExamplePuzzle();
+  const focusMask = (puzzle.focusDigits || []).reduce((m, d) => m | (1 << (d - 1)), 0);
+  if (!focusMask) return;
+  state.learnActiveElim = null;
+  state.learnFilterMask = state.learnFilterMask === focusMask ? 0 : focusMask;
+  renderLearnPage();
+});
+
+els.learnBivalueBtn.addEventListener("click", () => {
+  state.learnBivalue = !state.learnBivalue;
+  renderLearnPage();
+});
+
+els.learnClearBtn.addEventListener("click", () => {
+  resetLearnHighlights();
+  renderLearnPage();
+});
+
+els.prevTechBtn.addEventListener("click", () => stepLearnTech(-1));
+els.nextTechBtn.addEventListener("click", () => stepLearnTech(1));
+
+els.startPlayBtn.addEventListener("click", () => startPracticeFromLearn("one"));
+els.startPlayBottomBtn.addEventListener("click", () => startPracticeFromLearn("one"));
+els.learnMobileStart.addEventListener("click", () => startPracticeFromLearn("one"));
+els.startCatBtn.addEventListener("click", () => startPracticeFromLearn("cat"));
+
+// Shared Picker events
 els.modeSeg.addEventListener("click", e => {
   const b = e.target.closest("button[data-mode]");
   if (!b || b.dataset.mode === state.mode) return;
@@ -3779,6 +5376,12 @@ els.blindToggle.addEventListener("change", () => {
   newSession();
 });
 
+els.preguideToggle.addEventListener("change", () => {
+  state.preguide = els.preguideToggle.checked;
+  store.prefs.preguide = state.preguide;
+  saveStore();
+});
+
 els.search.addEventListener("input", () => {
   state.search = els.search.value;
   renderPicker();
@@ -3792,11 +5395,19 @@ els.gallerySearch.addEventListener("input", () => {
 const openSheet = () => { state.sheetOpen = true; renderPicker(); };
 const closeSheet = () => { state.sheetOpen = false; renderPicker(); };
 els.pickerOpen.addEventListener("click", openSheet);
+els.learnPickerOpen.addEventListener("click", openSheet);
 els.pickerClose.addEventListener("click", closeSheet);
 els.scrim.addEventListener("click", closeSheet);
 
+// Practice Stage events
+els.panelExampleBtn.addEventListener("click", openExampleFromPlay);
+els.mobileExampleBtn.addEventListener("click", openExampleFromPlay);
 els.panelGuideBtn.addEventListener("click", openGuide);
 els.mobileGuideBtn.addEventListener("click", openGuide);
+els.guideToLearnBtn.addEventListener("click", () => {
+  els.guideDialog.close();
+  openExampleFromPlay();
+});
 els.hintBtn.addEventListener("click", useHint);
 els.answerBtn.addEventListener("click", revealAnswer);
 els.nextBtn.addEventListener("click", () => newSession());
@@ -3817,6 +5428,7 @@ els.multiBtn.addEventListener("click", () => {
   render();
 });
 
+// Keyboard Shortcuts (Learn + Play)
 window.addEventListener("keydown", e => {
   if (els.helpDialog.open || els.guideDialog.open) return;
   if (e.target instanceof HTMLInputElement) {
@@ -3824,6 +5436,49 @@ window.addEventListener("keydown", e => {
     return;
   }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+  if (e.key === "?") {
+    els.helpDialog.showModal();
+    return;
+  }
+
+  if (state.page === "learn") {
+    let d = 0;
+    if (e.code && e.code.startsWith("Digit")) d = Number(e.code.slice(5));
+    else if (e.code && e.code.startsWith("Numpad")) d = Number(e.code.slice(6));
+    if (d >= 1 && d <= 9) {
+      e.preventDefault();
+      const bit = 1 << (d - 1);
+      state.learnActiveElim = null;
+      state.learnFilterMask = e.shiftKey
+        ? state.learnFilterMask ^ bit
+        : state.learnFilterMask === bit ? 0 : bit;
+      return renderLearnPage();
+    }
+    if (e.key === "Escape" || e.key === "0") {
+      if (state.sheetOpen) return closeSheet();
+      resetLearnHighlights();
+      return renderLearnPage();
+    }
+    if (e.key.toLowerCase() === "b") {
+      state.learnBivalue = !state.learnBivalue;
+      return renderLearnPage();
+    }
+    if (e.key === "[") {
+      e.preventDefault();
+      return stepLearnTech(-1);
+    }
+    if (e.key === "]") {
+      e.preventDefault();
+      return stepLearnTech(1);
+    }
+    if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) {
+      e.preventDefault();
+      return startPracticeFromLearn("one");
+    }
+    return;
+  }
+
   if (state.page !== "play") return;
 
   let d = 0;
@@ -3855,28 +5510,51 @@ window.addEventListener("keydown", e => {
   } else if (k === "n" || e.key === " ") {
     e.preventDefault();
     newSession();
-  } else if (e.key === "?") {
-    els.helpDialog.showModal();
   }
 });
 
 // ------------------------------------------------------------
-// Init — launches directly into a live board unless #gallery
+// Init — Launches into Pre-Practice Model Example & Tips first
 // ------------------------------------------------------------
 function syncRoute() {
   const raw = location.hash.replace(/^#/, "");
+  if (!raw || raw === "learn") {
+    setPage("learn", false);
+    return true;
+  }
+  if (raw.startsWith("learn:")) {
+    const tid = raw.slice(6);
+    if (TECH_MAP[tid]) state.techId = tid;
+    setPage("learn", false);
+    return true;
+  }
   if (raw === "gallery") {
-    if (!state.cur) newSession(state.mode === "one" ? state.techId : null);
     setPage("gallery", false);
     return true;
+  }
+  if (raw === "play") {
+    if (!state.cur) newSession(state.mode === "one" ? state.techId : null);
+    setPage("play", false);
+    return true;
+  }
+  if (raw.startsWith("play:")) {
+    const tid = raw.slice(5);
+    if (TECH_MAP[tid]) {
+      state.techId = tid;
+      state.mode = "one";
+      state.blind = false;
+      newSession(tid);
+      setPage("play", false);
+      return true;
+    }
   }
   const [tid, flag] = raw.split(":");
   if (TECH_MAP[tid]) {
     state.techId = tid;
     state.mode = "one";
     state.blind = false;
-    setPage("play", false);
     newSession(tid);
+    setPage("play", false);
     if (flag === "answer") revealAnswer();
     return true;
   }
@@ -3884,20 +5562,12 @@ function syncRoute() {
 }
 
 window.addEventListener("hashchange", () => {
-  const raw = location.hash.replace(/^#/, "");
-  if (raw === "gallery" && state.page !== "gallery") {
-    setPage("gallery", false);
-    return;
-  }
-  const tid = raw.split(":")[0];
-  if (TECH_MAP[tid] && (state.page !== "play" || !state.cur || state.cur.techId !== tid)) {
-    syncRoute();
-  }
+  syncRoute();
 });
 
 applyTheme();
 if (!syncRoute()) {
-  newSession(state.mode === "one" ? state.techId : null);
+  setPage("learn", false);
 }
 
 if (
@@ -3908,7 +5578,6 @@ if (
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   });
 }
-
 
 })();
 

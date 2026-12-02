@@ -14,7 +14,7 @@ const VALID_MODES = new Set(["one", "cat", "mid", "adv", "all"]);
 function loadStore() {
   const base = {
     stats: { solved: 0, streak: 0, best: 0, finished: 0, clean: 0, perTech: {} },
-    prefs: { mode: "one", techId: "x_wing", blind: false, view: "list", theme: "" }
+    prefs: { mode: "one", techId: "box_line", blind: false, preguide: true, view: "list", theme: "" }
   };
   try {
     const raw = localStorage.getItem(STORE_KEY);
@@ -25,6 +25,7 @@ function loadStore() {
         prefs: { ...base.prefs, ...(s.prefs || {}) }
       };
       if (!VALID_MODES.has(merged.prefs.mode)) merged.prefs.mode = "one";
+      if (typeof merged.prefs.preguide !== "boolean") merged.prefs.preguide = true;
       return merged;
     }
     const legacy = JSON.parse(localStorage.getItem(LEGACY_STATS_KEY) || "null");
@@ -51,20 +52,34 @@ function saveStore() {
 // State
 // ------------------------------------------------------------
 const CAT_MAP = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+const TECH_INDEX_MAP = Object.fromEntries(TECHNIQUES.map((t, idx) => [t.id, idx]));
 const MID_LEVELS = new Set(["초급", "중급"]);
+const EMPTY_USER_STATE = { cells: new Map(), cands: new Map(), links: [], drawAnchor: null };
 
 const state = {
-  page: "play", // "play" | "gallery"
+  page: "learn", // "learn" (front pre-practice guide) | "play" | "gallery"
   mode: store.prefs.mode, // "one" | "cat" | "mid" | "adv" | "all"
-  techId: TECH_MAP[store.prefs.techId] ? store.prefs.techId : "x_wing",
+  techId: TECH_MAP[store.prefs.techId] ? store.prefs.techId : "box_line",
   blind: !!store.prefs.blind,
+  preguide: store.prefs.preguide !== false,
   view: store.prefs.view === "grid" ? "grid" : "list",
   search: "",
   sheetOpen: false,
 
+  // Pre-practice Learn / Model Example state
+  learnExIdx: 0, // 0 or 1
+  learnStage: 3, // 0: raw board, 2: pattern area, 3: full model answer
+  learnFilterMask: 0,
+  learnBivalue: false,
+  learnSelectedCell: null,
+  learnActiveElim: null,
+
+  // Gallery state
   galleryCat: "all",
   gallerySearch: "",
 
+  // Practice game state
+  hasStartedPlay: false,
   seqByTech: {},
   counter: 0,
   cur: null,
@@ -87,7 +102,7 @@ const state = {
 const $ = id => document.getElementById(id);
 const els = {
   topTabs: $("top-tabs"),
-  playPage: $("play-page"),
+  workspaceShell: $("workspace-shell"),
   galleryPage: $("gallery-page"),
 
   statSolved: $("stat-solved"),
@@ -98,16 +113,62 @@ const els = {
   iconSun: $("theme-icon-sun"),
   helpBtn: $("help-btn"),
 
+  // Shared Picker
   picker: $("picker"),
   pickerClose: $("picker-close"),
-  pickerOpen: $("picker-open"),
-  mobileGuideBtn: $("mobile-guide-btn"),
+  pickerLearnNote: $("picker-learn-note"),
+  pickerPlayControls: $("picker-play-controls"),
   scrim: $("sheet-scrim"),
   modeSeg: $("mode-seg"),
   viewSeg: $("view-seg"),
   blindToggle: $("blind-toggle"),
+  preguideToggle: $("preguide-toggle"),
   search: $("tech-search"),
   pickerList: $("picker-list"),
+
+  // Learn Stage (Pre-Practice Model Example, Answer & Tips)
+  learnStage: $("learn-stage"),
+  learnPanel: $("learn-panel"),
+  learnPickerOpen: $("learn-picker-open"),
+  learnSwitchName: $("learn-switch-name"),
+  learnSwitchSub: $("learn-switch-sub"),
+  learnMobileStart: $("learn-mobile-start"),
+  learnStageSeg: $("learn-stage-seg"),
+  learnExSeg: $("learn-ex-seg"),
+  learnGrid: $("learn-grid"),
+  learnSvg: $("learn-svg"),
+  learnLegend: $("learn-legend"),
+  learnFocusBtn: $("learn-focus-btn"),
+  learnBivalueBtn: $("learn-bivalue-btn"),
+  learnClearBtn: $("learn-clear-btn"),
+  learnNumpad: $("learn-numpad"),
+
+  learnBadges: $("learn-badges"),
+  prevTechBtn: $("btn-prev-tech"),
+  nextTechBtn: $("btn-next-tech"),
+  learnTechIdx: $("learn-tech-idx"),
+  learnTitle: $("learn-title"),
+  learnEn: $("learn-en"),
+  startPlayBtn: $("btn-start-play"),
+  learnSummary: $("learn-summary"),
+  learnSteps: $("learn-steps"),
+  learnAnswerTitle: $("learn-answer-title"),
+  learnElims: $("learn-elims"),
+  learnAnswerBody: $("learn-answer-body"),
+  learnWalkthrough: $("learn-walkthrough"),
+  learnToolBadge: $("learn-tool-badge"),
+  learnTips: $("learn-tips"),
+  learnPitfall: $("learn-pitfall"),
+  startPlayBottomBtn: $("btn-start-play-bottom"),
+  startCatBtn: $("btn-start-cat"),
+
+  // Practice Stage
+  playStage: $("play-stage"),
+  playPanel: $("play-panel"),
+  playToolbox: $("play-toolbox"),
+  pickerOpen: $("picker-open"),
+  mobileExampleBtn: $("mobile-example-btn"),
+  mobileGuideBtn: $("mobile-guide-btn"),
   switchName: $("switch-name"),
   switchSub: $("switch-sub"),
 
@@ -117,6 +178,7 @@ const els = {
   numpad: $("digit-numpad"),
 
   panelTech: $("panel-tech"),
+  panelExampleBtn: $("panel-example-btn"),
   panelGuideBtn: $("panel-guide-btn"),
   panelSeq: $("panel-seq"),
   panelTask: $("panel-task"),
@@ -138,16 +200,21 @@ const els = {
   multiBtn: $("toggle-multi"),
   palette: $("tool-palette"),
 
+  // Gallery
   gallerySearch: $("gallery-search"),
   galleryCats: $("gallery-cats"),
   gallerySections: $("gallery-sections"),
 
+  // Dialogs
   helpDialog: $("help-dialog"),
   guideDialog: $("guide-dialog"),
   guideTitle: $("guide-title"),
   guideSub: $("guide-sub"),
   guideSummary: $("guide-summary"),
-  guideSteps: $("guide-steps")
+  guideSteps: $("guide-steps"),
+  guideTips: $("guide-tips"),
+  guidePitfall: $("guide-pitfall"),
+  guideToLearnBtn: $("guide-to-learn-btn")
 };
 
 // ------------------------------------------------------------
@@ -201,7 +268,7 @@ const coord = (r, c) => `R${r + 1}C${c + 1}`;
 
 function nameHidden() {
   const c = state.cur;
-  return state.blind && c && !c.revealed && c.quizPick === null;
+  return state.page === "play" && state.blind && c && !c.revealed && c.quizPick === null;
 }
 
 function poolForMode() {
@@ -255,6 +322,13 @@ function clearHighlights() {
   state.selectedCell = null;
 }
 
+function resetLearnHighlights() {
+  state.learnFilterMask = 0;
+  state.learnBivalue = false;
+  state.learnSelectedCell = null;
+  state.learnActiveElim = null;
+}
+
 function resetUserMarks() {
   state.userState.cells.clear();
   state.userState.cands.clear();
@@ -262,37 +336,109 @@ function resetUserMarks() {
   state.userState.drawAnchor = null;
 }
 
+function getLearnExamplePuzzle() {
+  const list = PUZZLES_DB[state.techId] || [];
+  const raw = list[state.learnExIdx % list.length];
+  return transformPuzzle(raw, true);
+}
+
+function canResumeSameTechPlay() {
+  return (
+    state.hasStartedPlay &&
+    state.cur &&
+    !state.cur.finished &&
+    state.mode === "one" &&
+    !state.blind &&
+    state.cur.techId === state.techId
+  );
+}
+
 // ------------------------------------------------------------
-// Navigation: Play <-> Full 44 Gallery
+// Navigation: Learn (Front) <-> Play <-> Full 44 Gallery
 // ------------------------------------------------------------
 function setPage(page, pushHash = true) {
-  state.page = page === "gallery" ? "gallery" : "play";
+  state.page = page === "gallery" ? "gallery" : page === "play" ? "play" : "learn";
+  state.sheetOpen = false;
+
   for (const btn of els.topTabs.querySelectorAll(".top-tab")) {
     if (btn.dataset.page === state.page) btn.setAttribute("aria-current", "page");
     else btn.removeAttribute("aria-current");
   }
-  els.playPage.hidden = state.page !== "play";
-  els.galleryPage.hidden = state.page !== "gallery";
 
-  if (state.page === "gallery") {
+  const isGallery = state.page === "gallery";
+  const isLearn = state.page === "learn";
+  const isPlay = state.page === "play";
+
+  els.workspaceShell.hidden = isGallery;
+  els.galleryPage.hidden = !isGallery;
+  els.workspaceShell.classList.toggle("mode-learn", isLearn);
+
+  els.learnStage.hidden = !isLearn;
+  els.learnPanel.hidden = !isLearn;
+
+  els.playStage.hidden = !isPlay;
+  els.playPanel.hidden = !isPlay;
+  els.playToolbox.hidden = !isPlay;
+
+  els.pickerLearnNote.hidden = !isLearn;
+  els.pickerPlayControls.hidden = !isPlay;
+
+  if (isGallery) {
     if (pushHash) history.replaceState(null, "", "#gallery");
     renderStats();
     renderGalleryPage();
     window.scrollTo(0, 0);
+  } else if (isLearn) {
+    if (pushHash) history.replaceState(null, "", `#learn:${state.techId}`);
+    renderLearnPage();
   } else {
+    if (!state.cur) {
+      newSession(state.mode === "one" ? state.techId : null);
+    }
+    state.hasStartedPlay = true;
     if (pushHash) {
       if (state.mode === "one" && !state.blind && state.cur) {
-        history.replaceState(null, "", `#${state.cur.techId}`);
-      } else if (location.hash === "#gallery") {
-        history.replaceState(null, "", location.pathname + location.search);
+        history.replaceState(null, "", `#play:${state.cur.techId}`);
+      } else {
+        history.replaceState(null, "", "#play");
       }
     }
     render();
   }
 }
 
+function openLearnForTech(techId, scrollTop = true) {
+  if (!TECH_MAP[techId]) return;
+  state.techId = techId;
+  store.prefs.techId = techId;
+  saveStore();
+  state.learnExIdx = 0;
+  state.learnStage = 3;
+  resetLearnHighlights();
+  setPage("learn");
+  if (scrollTop) window.scrollTo(0, 0);
+}
+
+function startPracticeFromLearn(mode = "one") {
+  if (mode === "one" && canResumeSameTechPlay()) {
+    setPage("play");
+    window.scrollTo(0, 0);
+    return;
+  }
+  state.blind = false;
+  store.prefs.blind = false;
+  state.mode = mode;
+  store.prefs.mode = mode;
+  store.prefs.techId = state.techId;
+  saveStore();
+  state.hasStartedPlay = true;
+  newSession(mode === "one" ? state.techId : null);
+  setPage("play");
+  window.scrollTo(0, 0);
+}
+
 // ------------------------------------------------------------
-// Puzzle sessions
+// Puzzle sessions (Practice Game)
 // ------------------------------------------------------------
 function newSession(forcedTechId = null) {
   const pool = poolForMode();
@@ -314,7 +460,9 @@ function newSession(forcedTechId = null) {
       state.seqByTech[techId] = store.stats.perTech[techId] || 0;
     }
     const seq = state.seqByTech[techId]++;
-    puzzle = transformPuzzle(list[seq % list.length], seq < list.length);
+    // Offset by +2 so Practice Problems #1 & #2 never duplicate Model Examples #1 & #2 (list[0], list[1])
+    const baseIdx = (seq + 2) % list.length;
+    puzzle = transformPuzzle(list[baseIdx], seq < 2);
   } else {
     puzzle = transformPuzzle(list[rand(list.length)], false);
   }
@@ -344,9 +492,9 @@ function newSession(forcedTechId = null) {
 
   if (state.page === "play") {
     if (state.mode === "one" && !state.blind) {
-      history.replaceState(null, "", `#${techId}`);
-    } else if (location.hash && location.hash !== "#gallery") {
-      history.replaceState(null, "", location.pathname + location.search);
+      history.replaceState(null, "", `#play:${techId}`);
+    } else {
+      history.replaceState(null, "", "#play");
     }
     render();
   }
@@ -414,7 +562,53 @@ function tryEliminate(r, c, d) {
 }
 
 // ------------------------------------------------------------
-// Rendering — Practice Page
+// Shared Legend Builder
+// ------------------------------------------------------------
+function populateLegend(ulEl, puzzle, stage) {
+  if (stage < 2) {
+    ulEl.hidden = true;
+    ulEl.innerHTML = "";
+    return;
+  }
+
+  const items = [];
+  if (stage >= 3) {
+    const cols = new Set((puzzle.candMarks || []).map(m => m.color));
+    if (cols.has("green")) items.push({ dot: "var(--mark-green)", label: "패턴 후보" });
+    if (cols.has("blue")) items.push({ dot: "var(--mark-blue)", label: "보조 · 피벗" });
+    if (cols.has("amber")) items.push({ dot: "var(--mark-amber)", label: "핀 · 연결" });
+    if (cols.has("red")) items.push({ dot: "var(--mark-red)", label: "지울 후보 (정답)" });
+    const links = puzzle.links || [];
+    if (links.some(l => l.strong)) items.push({ line: "solid", label: "강한 링크" });
+    if (links.some(l => !l.strong)) items.push({ line: "dashed", label: "약한 링크" });
+  } else {
+    const cellCols = new Set((puzzle.cellMarks || []).map(m => m.color));
+    if (cellCols.size > 0 || (puzzle.houses && puzzle.houses.length > 0)) {
+      items.push({ dot: "var(--mark-green)", label: "패턴 영역 · 핵심 칸" });
+    }
+  }
+
+  if (items.length === 0) {
+    ulEl.hidden = true;
+    ulEl.innerHTML = "";
+    return;
+  }
+
+  ulEl.hidden = false;
+  ulEl.innerHTML = "";
+  for (const it of items) {
+    const li = document.createElement("li");
+    const icon = document.createElement("i");
+    if (it.line === "solid") icon.className = "line";
+    else if (it.line === "dashed") icon.className = "line dashed";
+    else icon.style.background = it.dot;
+    li.append(icon, document.createTextNode(it.label));
+    ulEl.appendChild(li);
+  }
+}
+
+// ------------------------------------------------------------
+// Rendering — Shared Stats & Picker
 // ------------------------------------------------------------
 function renderStats() {
   const s = store.stats;
@@ -425,7 +619,7 @@ function renderStats() {
 
 function renderSeg(segEl, attr, value) {
   for (const b of segEl.querySelectorAll("button")) {
-    b.setAttribute("aria-checked", b.dataset[attr] === value ? "true" : "false");
+    b.setAttribute("aria-checked", b.dataset[attr] === String(value) ? "true" : "false");
   }
 }
 
@@ -433,13 +627,17 @@ function renderPicker() {
   renderSeg(els.modeSeg, "mode", state.mode);
   renderSeg(els.viewSeg, "view", state.view);
   els.blindToggle.checked = state.blind;
+  els.preguideToggle.checked = state.preguide;
   els.picker.classList.toggle("open", state.sheetOpen);
   els.scrim.hidden = !state.sheetOpen;
 
+  const isLearn = state.page === "learn";
   const q = state.search.trim().toLowerCase();
   const pool = new Set(poolForMode());
   const hideActive = nameHidden();
   els.pickerList.innerHTML = "";
+
+  let activeEl = null;
 
   for (const cat of CATEGORIES) {
     const techs = TECHNIQUES.filter(t =>
@@ -460,7 +658,11 @@ function renderPicker() {
         const card = document.createElement("button");
         card.type = "button";
         card.className = "thumb-card";
-        if (!hideActive && state.mode === "one" && t.id === state.techId) card.classList.add("active");
+        const isActive = (isLearn || (!hideActive && state.mode === "one")) && t.id === state.techId;
+        if (isActive) {
+          card.classList.add("active");
+          activeEl = card;
+        }
         card.title = t.name;
         const cv = document.createElement("canvas");
         const label = document.createElement("span");
@@ -477,8 +679,12 @@ function renderPicker() {
         const row = document.createElement("button");
         row.type = "button";
         row.className = "tech-row";
-        if (!hideActive && state.mode === "one" && t.id === state.techId) row.classList.add("active");
-        if (state.mode !== "one" && pool.has(t.id)) row.classList.add("in-pool");
+        const isActive = (isLearn || (!hideActive && state.mode === "one")) && t.id === state.techId;
+        if (isActive) {
+          row.classList.add("active");
+          activeEl = row;
+        }
+        if (!isLearn && state.mode !== "one" && pool.has(t.id)) row.classList.add("in-pool");
         const n = store.stats.perTech[t.id] || 0;
         row.innerHTML = `<span>${t.name}</span><span class="count">${n > 0 ? n : ""}</span>`;
         row.addEventListener("click", () => pickTechnique(t.id));
@@ -488,54 +694,203 @@ function renderPicker() {
   }
   if (!els.pickerList.children.length) {
     els.pickerList.innerHTML = `<p class="cat-head">검색 결과 없음</p>`;
+  } else if (activeEl && !state.search) {
+    requestAnimationFrame(() => {
+      activeEl.scrollIntoView({ block: "nearest" });
+    });
   }
 }
 
-function renderBoardLegend() {
-  const c = state.cur;
-  const stage = c.finished ? 3 : c.hintLevel;
-  if (stage < 2) {
-    els.boardLegend.hidden = true;
-    els.boardLegend.innerHTML = "";
-    return;
+// ------------------------------------------------------------
+// Rendering — Pre-Practice Learn Page (Model Example, Answer & Tips)
+// ------------------------------------------------------------
+function renderLearnPage() {
+  renderStats();
+  if (state.page !== "learn") return;
+
+  renderPicker();
+
+  const tech = TECH_MAP[state.techId];
+  const cat = CAT_MAP[tech.category];
+  const idx = TECH_INDEX_MAP[tech.id];
+  const solvedCount = store.stats.perTech[tech.id] || 0;
+  const puzzle = getLearnExamplePuzzle();
+  const guide = generateDynamicGuide(puzzle);
+  const resumeMode = canResumeSameTechPlay();
+
+  // Mobile switcher
+  els.learnSwitchName.textContent = tech.name;
+  els.learnSwitchSub.textContent = `${cat.title} · ${tech.level}`;
+  els.learnMobileStart.textContent = resumeMode ? "연습 이어하기 →" : "연습 시작 →";
+
+  // Example stage & number controls
+  renderSeg(els.learnStageSeg, "stage", state.learnStage);
+  renderSeg(els.learnExSeg, "ex", state.learnExIdx);
+
+  // Render interactive 9x9 Model Example Board
+  renderBoard({
+    gridEl: els.learnGrid,
+    svgEl: els.learnSvg,
+    puzzle,
+    revealStage: state.learnStage,
+    filterMask: state.learnFilterMask,
+    selectedCell: state.learnSelectedCell,
+    highlightBivalue: state.learnBivalue,
+    userState: EMPTY_USER_STATE,
+    found: null,
+    wrongKey: null,
+    onCellTap: handleLearnCellTap,
+    onCandTap: handleLearnCandTap
+  });
+
+  populateLegend(els.learnLegend, puzzle, state.learnStage);
+
+  // Explore bar (focus digits + bivalue + mini 1..9 buttons)
+  const focusMask = (puzzle.focusDigits || []).reduce((m, d) => m | (1 << (d - 1)), 0);
+  els.learnFocusBtn.hidden = focusMask === 0;
+  els.learnFocusBtn.classList.toggle("active", focusMask !== 0 && state.learnFilterMask === focusMask);
+  els.learnBivalueBtn.classList.toggle("active", state.learnBivalue);
+  els.learnClearBtn.hidden = !(state.learnFilterMask !== 0 || state.learnBivalue || state.learnSelectedCell);
+
+  els.learnNumpad.innerHTML = "";
+  for (let d = 1; d <= 9; d++) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "mini-num";
+    const on = (state.learnFilterMask & (1 << (d - 1))) !== 0;
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.textContent = String(d);
+    b.addEventListener("click", e => {
+      const bit = 1 << (d - 1);
+      state.learnActiveElim = null;
+      state.learnFilterMask = e.shiftKey
+        ? state.learnFilterMask ^ bit
+        : state.learnFilterMask === bit ? 0 : bit;
+      renderLearnPage();
+    });
+    els.learnNumpad.appendChild(b);
   }
 
-  const p = c.puzzle;
-  const items = [];
-  if (stage >= 3) {
-    const cols = new Set((p.candMarks || []).map(m => m.color));
-    if (cols.has("green")) items.push({ dot: "var(--mark-green)", label: "패턴 후보" });
-    if (cols.has("blue")) items.push({ dot: "var(--mark-blue)", label: "보조 · 피벗" });
-    if (cols.has("amber")) items.push({ dot: "var(--mark-amber)", label: "핀 · 연결" });
-    if (cols.has("red")) items.push({ dot: "var(--mark-red)", label: "지울 후보" });
-    const links = p.links || [];
-    if (links.some(l => l.strong)) items.push({ line: "solid", label: "강한 링크" });
-    if (links.some(l => !l.strong)) items.push({ line: "dashed", label: "약한 링크" });
-  } else {
-    const cellCols = new Set((p.cellMarks || []).map(m => m.color));
-    if (cellCols.size > 0 || (p.houses && p.houses.length > 0)) {
-      items.push({ dot: "var(--mark-green)", label: "패턴 영역 표시됨" });
-    }
+  // Right Panel Header & Badges
+  els.learnBadges.innerHTML = "";
+  const catBadge = document.createElement("span");
+  catBadge.className = "meta-badge";
+  catBadge.textContent = cat.title;
+  const lvlBadge = document.createElement("span");
+  lvlBadge.className = "meta-badge level";
+  lvlBadge.textContent = tech.level;
+  els.learnBadges.append(catBadge, lvlBadge);
+
+  if (solvedCount > 0) {
+    const doneBadge = document.createElement("span");
+    doneBadge.className = "meta-badge solved";
+    doneBadge.textContent = `${solvedCount}회 해결`;
+    els.learnBadges.appendChild(doneBadge);
   }
 
-  if (items.length === 0) {
-    els.boardLegend.hidden = true;
-    return;
-  }
+  els.learnTechIdx.textContent = `${idx + 1} / ${TECHNIQUES.length}`;
+  els.learnTitle.textContent = tech.name;
+  els.learnEn.textContent = tech.en;
 
-  els.boardLegend.hidden = false;
-  els.boardLegend.innerHTML = "";
-  for (const it of items) {
+  const ctaLabel = resumeMode
+    ? `진행 중인 연습 이어하기 (${tech.name}) →`
+    : `${tech.name} 연습게임 시작하기 →`;
+  els.startPlayBtn.textContent = resumeMode ? "연습 이어하기 →" : "연습게임 시작 →";
+  els.startPlayBottomBtn.textContent = ctaLabel;
+  els.startCatBtn.textContent = `${cat.title} 분류 섞어 연습`;
+
+  // Card 1: Principle & Spotting Steps
+  els.learnSummary.textContent = tech.summary;
+  els.learnSteps.innerHTML = "";
+  for (const s of tech.steps) {
     const li = document.createElement("li");
-    const icon = document.createElement("i");
-    if (it.line === "solid") icon.className = "line";
-    else if (it.line === "dashed") icon.className = "line dashed";
-    else icon.style.background = it.dot;
-    li.append(icon, document.createTextNode(it.label));
-    els.boardLegend.appendChild(li);
+    li.textContent = s;
+    els.learnSteps.appendChild(li);
   }
+
+  // Card 2: Model Answer for Current Example
+  els.learnAnswerTitle.textContent = `모범답안 · 예시 ${state.learnExIdx + 1}`;
+  els.learnElims.innerHTML = "";
+  for (const m of guide.elimList) {
+    const key = `${m.r},${m.c},${m.d}`;
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = `elim-badge${state.learnActiveElim === key ? " active" : ""}`;
+    chip.textContent = `${m.coord} −${m.d}`;
+    chip.title = `${m.coord} 칸의 후보 ${m.d} 위치 강조`;
+    chip.addEventListener("click", () => {
+      if (state.learnActiveElim === key) {
+        state.learnActiveElim = null;
+        state.learnSelectedCell = null;
+        state.learnFilterMask = 0;
+      } else {
+        state.learnActiveElim = key;
+        state.learnSelectedCell = { r: m.r, c: m.c };
+        state.learnFilterMask = 1 << (m.d - 1);
+        if (state.learnStage === 0) state.learnStage = 3;
+      }
+      renderLearnPage();
+    });
+    els.learnElims.appendChild(chip);
+  }
+
+  els.learnAnswerBody.textContent = guide.explanation;
+  els.learnWalkthrough.innerHTML = "";
+  for (const stepText of guide.walkthrough || []) {
+    const li = document.createElement("li");
+    li.textContent = stepText;
+    els.learnWalkthrough.appendChild(li);
+  }
+
+  // Card 3: Pro Tips & Common Pitfall
+  els.learnToolBadge.textContent = tech.tool ? `추천 도구 · ${tech.tool}` : "";
+  els.learnToolBadge.hidden = !tech.tool;
+
+  els.learnTips.innerHTML = "";
+  for (const tip of tech.tips || []) {
+    const li = document.createElement("li");
+    li.textContent = tip;
+    els.learnTips.appendChild(li);
+  }
+  els.learnPitfall.textContent = tech.pitfall || "";
 }
 
+function handleLearnCellTap(r, c, val) {
+  state.learnActiveElim = null;
+  const same = state.learnSelectedCell && state.learnSelectedCell.r === r && state.learnSelectedCell.c === c;
+  if (val > 0) {
+    const bit = 1 << (val - 1);
+    if (same && state.learnFilterMask === bit) {
+      state.learnSelectedCell = null;
+      state.learnFilterMask = 0;
+    } else {
+      state.learnSelectedCell = { r, c };
+      state.learnFilterMask = bit;
+    }
+  } else {
+    state.learnSelectedCell = same ? null : { r, c };
+  }
+  renderLearnPage();
+}
+
+function handleLearnCandTap(r, c, d) {
+  state.learnActiveElim = null;
+  const bit = 1 << (d - 1);
+  const same = state.learnSelectedCell && state.learnSelectedCell.r === r && state.learnSelectedCell.c === c;
+  state.learnSelectedCell = { r, c };
+  state.learnFilterMask = same && state.learnFilterMask === bit ? 0 : bit;
+  renderLearnPage();
+}
+
+function stepLearnTech(delta) {
+  const curIdx = TECH_INDEX_MAP[state.techId] ?? 0;
+  const nextIdx = (curIdx + delta + TECHNIQUES.length) % TECHNIQUES.length;
+  openLearnForTech(TECHNIQUES[nextIdx].id, false);
+}
+
+// ------------------------------------------------------------
+// Rendering — Practice Game Page
+// ------------------------------------------------------------
 function renderNumpad() {
   const p = state.cur.puzzle;
   const placed = new Array(10).fill(0);
@@ -674,7 +1029,9 @@ function renderPanel() {
 
   els.panelTech.textContent = hidden ? "블라인드 문제" : tech.name;
   els.panelTech.classList.toggle("blind", hidden);
+  els.panelExampleBtn.hidden = hidden;
   els.panelGuideBtn.hidden = hidden;
+  els.mobileExampleBtn.hidden = hidden;
   els.mobileGuideBtn.hidden = hidden;
 
   els.panelSeq.textContent = `${!hidden && CAT_MAP[tech.category] ? CAT_MAP[tech.category].title + " · " : ""}문제 ${state.counter}`;
@@ -696,7 +1053,7 @@ function renderPanel() {
   els.panelStatus.textContent = status.text;
   els.panelStatus.className = `panel-status${status.tone ? " " + status.tone : ""}`;
 
-  // Blind quiz (remains visible even if eliminations are found first!)
+  // Blind quiz
   if (state.blind && c.quizOptions) {
     els.quiz.hidden = false;
     els.quizOptions.innerHTML = "";
@@ -762,13 +1119,13 @@ function renderPanel() {
 }
 
 function render() {
-  if (!state.cur) return;
-  const c = state.cur;
   renderStats();
-  if (state.page !== "play") return;
+  if (state.page === "learn") return renderLearnPage();
+  if (state.page !== "play" || !state.cur) return;
 
+  const c = state.cur;
   renderPicker();
-  renderBoardLegend();
+  populateLegend(els.boardLegend, c.puzzle, c.finished ? 3 : c.hintLevel);
   renderNumpad();
   renderTools();
   renderPanel();
@@ -793,7 +1150,6 @@ function render() {
 // Rendering — Full 44-Technique Gallery Page
 // ------------------------------------------------------------
 function renderGalleryPage() {
-  // Category chips
   els.galleryCats.innerHTML = "";
   const makeChip = (id, label) => {
     const b = document.createElement("button");
@@ -812,7 +1168,6 @@ function renderGalleryPage() {
     els.galleryCats.appendChild(makeChip(cat.id, `${cat.title} ${cnt}`));
   }
 
-  // Sections & visual preview cards
   els.gallerySections.innerHTML = "";
   const q = state.gallerySearch.trim().toLowerCase();
 
@@ -834,9 +1189,12 @@ function renderGalleryPage() {
     grid.className = "gal-grid";
 
     for (const tech of techs) {
-      const card = document.createElement("button");
-      card.type = "button";
+      const card = document.createElement("article");
       card.className = "gal-card";
+      card.tabIndex = 0;
+      card.setAttribute("role", "button");
+      card.setAttribute("aria-label", `${tech.name} 모범예시 및 팁 보기`);
+      card.style.cursor = "pointer";
 
       const thumb = document.createElement("div");
       thumb.className = "gal-card-thumb";
@@ -853,11 +1211,19 @@ function renderGalleryPage() {
       const meta = document.createElement("span");
       meta.className = `gal-card-meta${solvedCount > 0 ? " done" : ""}`;
       meta.textContent = solvedCount > 0 ? `${solvedCount}회` : tech.level;
-
       body.append(name, meta);
-      card.append(thumb, body);
 
-      card.addEventListener("click", () => {
+      const actions = document.createElement("div");
+      actions.className = "gal-card-actions";
+      const learnSpan = document.createElement("span");
+      learnSpan.className = "gal-hint-link";
+      learnSpan.textContent = "예시 · 팁 보기";
+      const quickPlay = document.createElement("button");
+      quickPlay.type = "button";
+      quickPlay.className = "gal-play-btn";
+      quickPlay.textContent = "바로 연습 →";
+      quickPlay.addEventListener("click", ev => {
+        ev.stopPropagation();
         state.blind = false;
         store.prefs.blind = false;
         state.mode = "one";
@@ -865,8 +1231,22 @@ function renderGalleryPage() {
         store.prefs.mode = "one";
         store.prefs.techId = tech.id;
         saveStore();
+        state.hasStartedPlay = true;
         newSession(tech.id);
         setPage("play");
+        window.scrollTo(0, 0);
+      });
+      actions.append(learnSpan, quickPlay);
+
+      card.append(thumb, body, actions);
+
+      const goLearn = () => openLearnForTech(tech.id, true);
+      card.addEventListener("click", goLearn);
+      card.addEventListener("keydown", ev => {
+        if (ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault();
+          goLearn();
+        }
       });
 
       grid.appendChild(card);
@@ -884,7 +1264,7 @@ function renderGalleryPage() {
 }
 
 // ------------------------------------------------------------
-// Interactions
+// Practice Game Interactions
 // ------------------------------------------------------------
 function toggleDigit(d, multi = false) {
   const bit = 1 << (d - 1);
@@ -978,16 +1358,31 @@ function pickQuiz(id) {
 }
 
 function pickTechnique(id) {
+  const changed = state.techId !== id;
   state.techId = id;
+  store.prefs.techId = id;
+  state.sheetOpen = false;
+
+  if (state.page === "learn") {
+    saveStore();
+    openLearnForTech(id, false);
+    return;
+  }
+
   state.mode = "one";
   if (state.blind) {
     state.blind = false;
     store.prefs.blind = false;
   }
-  store.prefs.techId = id;
   store.prefs.mode = "one";
   saveStore();
-  state.sheetOpen = false;
+
+  // If pre-practice guide toggle is enabled and switching to a new technique, show its Model Example & Tips first
+  if (state.preguide && changed) {
+    openLearnForTech(id, true);
+    return;
+  }
+
   newSession(id);
 }
 
@@ -1010,8 +1405,13 @@ function revealAnswer() {
   render();
 }
 
+function openExampleFromPlay() {
+  if (nameHidden() || !state.cur) return;
+  openLearnForTech(state.cur.techId, true);
+}
+
 function openGuide() {
-  if (nameHidden()) return;
+  if (nameHidden() || !state.cur) return;
   const tech = TECH_MAP[state.cur.techId];
   els.guideTitle.textContent = tech.name;
   els.guideSub.textContent = `${tech.en} · ${tech.level}`;
@@ -1022,6 +1422,13 @@ function openGuide() {
     li.textContent = s;
     els.guideSteps.appendChild(li);
   }
+  els.guideTips.innerHTML = "";
+  for (const tip of tech.tips || []) {
+    const li = document.createElement("li");
+    li.textContent = tip;
+    els.guideTips.appendChild(li);
+  }
+  els.guidePitfall.textContent = tech.pitfall || "";
   els.guideDialog.showModal();
 }
 
@@ -1031,6 +1438,9 @@ function openGuide() {
 els.topTabs.addEventListener("click", e => {
   const b = e.target.closest("button[data-page]");
   if (!b || b.dataset.page === state.page) return;
+  if (b.dataset.page === "learn" && state.cur && !nameHidden()) {
+    state.techId = state.cur.techId;
+  }
   setPage(b.dataset.page);
 });
 
@@ -1043,6 +1453,50 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () 
   }
 });
 
+// Learn Stage events
+els.learnStageSeg.addEventListener("click", e => {
+  const b = e.target.closest("button[data-stage]");
+  if (!b) return;
+  state.learnStage = Number(b.dataset.stage);
+  renderLearnPage();
+});
+
+els.learnExSeg.addEventListener("click", e => {
+  const b = e.target.closest("button[data-ex]");
+  if (!b) return;
+  state.learnExIdx = Number(b.dataset.ex);
+  resetLearnHighlights();
+  renderLearnPage();
+});
+
+els.learnFocusBtn.addEventListener("click", () => {
+  const puzzle = getLearnExamplePuzzle();
+  const focusMask = (puzzle.focusDigits || []).reduce((m, d) => m | (1 << (d - 1)), 0);
+  if (!focusMask) return;
+  state.learnActiveElim = null;
+  state.learnFilterMask = state.learnFilterMask === focusMask ? 0 : focusMask;
+  renderLearnPage();
+});
+
+els.learnBivalueBtn.addEventListener("click", () => {
+  state.learnBivalue = !state.learnBivalue;
+  renderLearnPage();
+});
+
+els.learnClearBtn.addEventListener("click", () => {
+  resetLearnHighlights();
+  renderLearnPage();
+});
+
+els.prevTechBtn.addEventListener("click", () => stepLearnTech(-1));
+els.nextTechBtn.addEventListener("click", () => stepLearnTech(1));
+
+els.startPlayBtn.addEventListener("click", () => startPracticeFromLearn("one"));
+els.startPlayBottomBtn.addEventListener("click", () => startPracticeFromLearn("one"));
+els.learnMobileStart.addEventListener("click", () => startPracticeFromLearn("one"));
+els.startCatBtn.addEventListener("click", () => startPracticeFromLearn("cat"));
+
+// Shared Picker events
 els.modeSeg.addEventListener("click", e => {
   const b = e.target.closest("button[data-mode]");
   if (!b || b.dataset.mode === state.mode) return;
@@ -1076,6 +1530,12 @@ els.blindToggle.addEventListener("change", () => {
   newSession();
 });
 
+els.preguideToggle.addEventListener("change", () => {
+  state.preguide = els.preguideToggle.checked;
+  store.prefs.preguide = state.preguide;
+  saveStore();
+});
+
 els.search.addEventListener("input", () => {
   state.search = els.search.value;
   renderPicker();
@@ -1089,11 +1549,19 @@ els.gallerySearch.addEventListener("input", () => {
 const openSheet = () => { state.sheetOpen = true; renderPicker(); };
 const closeSheet = () => { state.sheetOpen = false; renderPicker(); };
 els.pickerOpen.addEventListener("click", openSheet);
+els.learnPickerOpen.addEventListener("click", openSheet);
 els.pickerClose.addEventListener("click", closeSheet);
 els.scrim.addEventListener("click", closeSheet);
 
+// Practice Stage events
+els.panelExampleBtn.addEventListener("click", openExampleFromPlay);
+els.mobileExampleBtn.addEventListener("click", openExampleFromPlay);
 els.panelGuideBtn.addEventListener("click", openGuide);
 els.mobileGuideBtn.addEventListener("click", openGuide);
+els.guideToLearnBtn.addEventListener("click", () => {
+  els.guideDialog.close();
+  openExampleFromPlay();
+});
 els.hintBtn.addEventListener("click", useHint);
 els.answerBtn.addEventListener("click", revealAnswer);
 els.nextBtn.addEventListener("click", () => newSession());
@@ -1114,6 +1582,7 @@ els.multiBtn.addEventListener("click", () => {
   render();
 });
 
+// Keyboard Shortcuts (Learn + Play)
 window.addEventListener("keydown", e => {
   if (els.helpDialog.open || els.guideDialog.open) return;
   if (e.target instanceof HTMLInputElement) {
@@ -1121,6 +1590,49 @@ window.addEventListener("keydown", e => {
     return;
   }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+  if (e.key === "?") {
+    els.helpDialog.showModal();
+    return;
+  }
+
+  if (state.page === "learn") {
+    let d = 0;
+    if (e.code && e.code.startsWith("Digit")) d = Number(e.code.slice(5));
+    else if (e.code && e.code.startsWith("Numpad")) d = Number(e.code.slice(6));
+    if (d >= 1 && d <= 9) {
+      e.preventDefault();
+      const bit = 1 << (d - 1);
+      state.learnActiveElim = null;
+      state.learnFilterMask = e.shiftKey
+        ? state.learnFilterMask ^ bit
+        : state.learnFilterMask === bit ? 0 : bit;
+      return renderLearnPage();
+    }
+    if (e.key === "Escape" || e.key === "0") {
+      if (state.sheetOpen) return closeSheet();
+      resetLearnHighlights();
+      return renderLearnPage();
+    }
+    if (e.key.toLowerCase() === "b") {
+      state.learnBivalue = !state.learnBivalue;
+      return renderLearnPage();
+    }
+    if (e.key === "[") {
+      e.preventDefault();
+      return stepLearnTech(-1);
+    }
+    if (e.key === "]") {
+      e.preventDefault();
+      return stepLearnTech(1);
+    }
+    if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) {
+      e.preventDefault();
+      return startPracticeFromLearn("one");
+    }
+    return;
+  }
+
   if (state.page !== "play") return;
 
   let d = 0;
@@ -1152,28 +1664,51 @@ window.addEventListener("keydown", e => {
   } else if (k === "n" || e.key === " ") {
     e.preventDefault();
     newSession();
-  } else if (e.key === "?") {
-    els.helpDialog.showModal();
   }
 });
 
 // ------------------------------------------------------------
-// Init — launches directly into a live board unless #gallery
+// Init — Launches into Pre-Practice Model Example & Tips first
 // ------------------------------------------------------------
 function syncRoute() {
   const raw = location.hash.replace(/^#/, "");
+  if (!raw || raw === "learn") {
+    setPage("learn", false);
+    return true;
+  }
+  if (raw.startsWith("learn:")) {
+    const tid = raw.slice(6);
+    if (TECH_MAP[tid]) state.techId = tid;
+    setPage("learn", false);
+    return true;
+  }
   if (raw === "gallery") {
-    if (!state.cur) newSession(state.mode === "one" ? state.techId : null);
     setPage("gallery", false);
     return true;
+  }
+  if (raw === "play") {
+    if (!state.cur) newSession(state.mode === "one" ? state.techId : null);
+    setPage("play", false);
+    return true;
+  }
+  if (raw.startsWith("play:")) {
+    const tid = raw.slice(5);
+    if (TECH_MAP[tid]) {
+      state.techId = tid;
+      state.mode = "one";
+      state.blind = false;
+      newSession(tid);
+      setPage("play", false);
+      return true;
+    }
   }
   const [tid, flag] = raw.split(":");
   if (TECH_MAP[tid]) {
     state.techId = tid;
     state.mode = "one";
     state.blind = false;
-    setPage("play", false);
     newSession(tid);
+    setPage("play", false);
     if (flag === "answer") revealAnswer();
     return true;
   }
@@ -1181,20 +1716,12 @@ function syncRoute() {
 }
 
 window.addEventListener("hashchange", () => {
-  const raw = location.hash.replace(/^#/, "");
-  if (raw === "gallery" && state.page !== "gallery") {
-    setPage("gallery", false);
-    return;
-  }
-  const tid = raw.split(":")[0];
-  if (TECH_MAP[tid] && (state.page !== "play" || !state.cur || state.cur.techId !== tid)) {
-    syncRoute();
-  }
+  syncRoute();
 });
 
 applyTheme();
 if (!syncRoute()) {
-  newSession(state.mode === "one" ? state.techId : null);
+  setPage("learn", false);
 }
 
 if (
@@ -1205,4 +1732,3 @@ if (
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   });
 }
-

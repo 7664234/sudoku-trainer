@@ -231,16 +231,17 @@ export function renderBoard({
   gridEl.appendChild(frag);
 
   // 5. Render SVG Chain Links & Grouped Node Capsules
+  const pfx = svgEl.id || "board-svg";
   svgEl.setAttribute("viewBox", "0 0 900 900");
   svgEl.innerHTML = `
     <defs>
-      <marker id="arrow-strong" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <marker id="${pfx}-arrow-strong" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
         <path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--link-strong)"></path>
       </marker>
-      <marker id="arrow-weak" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <marker id="${pfx}-arrow-weak" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
         <path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--link-weak)"></path>
       </marker>
-      <marker id="arrow-user" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <marker id="${pfx}-arrow-user" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
         <path d="M 0 1.5 L 9 5 L 0 8.5 z" style="fill:var(--link-user)"></path>
       </marker>
     </defs>
@@ -324,7 +325,7 @@ export function renderBoard({
     if (!strong) path.setAttribute("stroke-dasharray", "10 7");
     path.setAttribute(
       "marker-end",
-      isUser ? "url(#arrow-user)" : strong ? "url(#arrow-strong)" : "url(#arrow-weak)"
+      isUser ? `url(#${pfx}-arrow-user)` : strong ? `url(#${pfx}-arrow-strong)` : `url(#${pfx}-arrow-weak)`
     );
     svgEl.appendChild(path);
   };
