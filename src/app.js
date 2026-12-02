@@ -170,6 +170,10 @@ function applyTheme() {
   const isDark = effectiveTheme() === "dark";
   els.iconMoon.toggleAttribute("hidden", isDark);
   els.iconSun.toggleAttribute("hidden", !isDark);
+  const themeColor = isDark ? "#131415" : "#f6f6f4";
+  document.querySelectorAll('meta[name="theme-color"]').forEach(meta => {
+    meta.setAttribute("content", themeColor);
+  });
 }
 
 function toggleTheme() {
@@ -1192,3 +1196,13 @@ applyTheme();
 if (!syncRoute()) {
   newSession(state.mode === "one" ? state.techId : null);
 }
+
+if (
+  "serviceWorker" in navigator &&
+  (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")
+) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+

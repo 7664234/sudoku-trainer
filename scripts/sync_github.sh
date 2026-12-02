@@ -4,9 +4,9 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_DIR"
 
-# 1. Rebuild self-contained single-file HTML bundle from modular sources
+# 1. Rebuild self-contained single-file HTML bundle & update Service Worker cache hash
 python3 - <<'PY'
-import re, pathlib
+import hashlib, re, pathlib
 
 root = pathlib.Path(".")
 html = (root / "index.html").read_text(encoding="utf-8")
@@ -29,6 +29,10 @@ for m in modules:
 js_parts.append("})();\n")
 
 out_html = html.replace(
+    '  <link rel="manifest" href="./manifest.webmanifest" />\n', ''
+).replace(
+    '  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />\n', ''
+).replace(
     '<link rel="stylesheet" href="./src/styles.css" />',
     f"<style>\n{css}\n</style>"
 ).replace(
@@ -38,6 +42,27 @@ out_html = html.replace(
 
 (root / "sudoku_technique_trainer.html").write_text(out_html, encoding="utf-8")
 print("Bundled sudoku_technique_trainer.html:", len(out_html.encode("utf-8")), "bytes")
+
+sw_path = root / "sw.js"
+if sw_path.exists():
+    digest = hashlib.sha256()
+    for rel in ["index.html", "manifest.webmanifest", "src/styles.css"] + [f"src/{m}" for m in modules]:
+        p = root / rel
+        if p.exists():
+            digest.update(p.read_bytes())
+    for icon in sorted((root / "icons").glob("*.png")):
+        digest.update(icon.read_bytes())
+    version = digest.hexdigest()[:10]
+    sw_text = sw_path.read_text(encoding="utf-8")
+    sw_next = re.sub(
+        r'const CACHE_NAME = "sudoku-trainer-[^"]+";',
+        f'const CACHE_NAME = "sudoku-trainer-{version}";',
+        sw_text,
+        count=1,
+    )
+    if sw_next != sw_text:
+        sw_path.write_text(sw_next, encoding="utf-8")
+    print("Service worker cache version:", f"sudoku-trainer-{version}")
 PY
 
 # 2. Stage, commit (if changed), and push to GitHub (triggers GitHub Pages update)

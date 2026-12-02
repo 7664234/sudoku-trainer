@@ -202,6 +202,7 @@ body {
   font-variant-numeric: tabular-nums;
   -webkit-tap-highlight-color: transparent;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; }
@@ -215,6 +216,7 @@ button { cursor: pointer; background: none; border: 0; }
   z-index: 30;
   background: var(--bg);
   border-bottom: 1px solid var(--line);
+  padding-top: env(safe-area-inset-top, 0px);
 }
 .topbar-inner {
   max-width: 1240px;
